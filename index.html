@@ -63,8 +63,8 @@
     );
   </script>
 
-  <!-- AUTH / LOGIN GATE -->
-  <div id="auth-screen" class="hidden fixed inset-0 z-50 bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
+  <!-- AUTH / LOGIN GATE (visible by default so the screen is never blank) -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-8 text-center">
       <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-700 text-white flex items-center justify-center shadow-lg">
         <i data-lucide="split" class="w-8 h-8"></i>
@@ -72,7 +72,7 @@
       <h1 class="text-2xl font-bold tracking-tight">SplitMate</h1>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-6">Private CAD expense tracker for two.</p>
 
-      <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs text-left"></div>
+      <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs text-left break-words"></div>
 
       <button id="btn-google-signin" class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-sm hover:opacity-90 transition shadow-sm">
         <svg class="w-5 h-5" viewBox="0 0 24 24">
@@ -622,7 +622,7 @@
       renderExpensesList();
       renderBills();
       if (state.activeTab === 'reports') renderCharts();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function renderDashboard() {
@@ -1103,7 +1103,25 @@
     }
 
     switchTab('dashboard');
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
+  </script>
+
+  <!-- Global on-screen error catcher so errors show clearly instead of a blank page -->
+  <script>
+    window.addEventListener('error', function(e) {
+      var box = document.getElementById('auth-error');
+      if (box) {
+        box.classList.remove('hidden');
+        box.textContent = 'Error: ' + e.message + (e.lineno ? ' (Line ' + e.lineno + ')' : '');
+      }
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      var box = document.getElementById('auth-error');
+      if (box) {
+        box.classList.remove('hidden');
+        box.textContent = 'Error: ' + (e.reason && e.reason.message ? e.reason.message : e.reason);
+      }
+    });
   </script>
 </body>
 </html>
