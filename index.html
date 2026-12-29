@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SplitMate — Shared Expenses</title>
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SplitMate" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230f766e'/><text x='90' y='118' font-size='88' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-weight='700'>$</text></svg>" />
+  <link rel="manifest" id="pwa-manifest" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Inline PWA Manifest Setup -->
+  <script>
+    const manifestObj = {
+      name: "SplitMate",
+      short_name: "SplitMate",
+      start_url: "./",
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#0f766e",
+      icons: [{
+        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='42' fill='%230f766e'/><text x='96' y='128' font-size='96' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-weight='700'>$</text></svg>",
+        sizes: "192x192",
+        type: "image/svg+xml"
+      }]
+    };
+    document.getElementById('pwa-manifest').href = URL.createObjectURL(
+      new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' })
+    );
+  </script>
+
+  <!-- AUTH / LOGIN GATE -->
+  <div id="auth-screen" class="hidden fixed inset-0 z-50 bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-8 text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-700 text-white flex items-center justify-center shadow-lg">
+        <i data-lucide="split" class="w-8 h-8"></i>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight">SplitMate</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-6">Private CAD expense tracker for two.</p>
+
+      <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs text-left"></div>
+
+      <button id="btn-google-signin" class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-sm hover:opacity-90 transition shadow-sm">
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/>
+        </svg>
+        Sign in with Google
+      </button>
+
+      <p id="config-warning" class="hidden mt-5 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-3 rounded-xl border border-amber-200 dark:border-amber-800/60 text-left">
+        <strong>Setup needed:</strong> Paste your Firebase config into <code class="font-mono">FIREBASE_CONFIG</code> inside <code class="font-mono">index.html</code> to enable cloud sync.
+      </p>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col max-w-5xl w-full mx-auto pb-24 sm:pb-10">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-slate-50/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-700 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="split" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-tight tracking-tight">SplitMate</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="sync-label">Cloud Synced</span>
+            <span>· CAD</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btn-install-help" title="Add to Home Screen" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-theme" title="Toggle Dark Mode" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+        <button id="btn-settings" title="Settings & Export" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-add-desktop" class="hidden sm:inline-flex items-center gap-1.5 ml-1 px-3.5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Add Expense
+        </button>
+      </div>
+    </header>
+
+    <!-- Desktop Navigation Tabs -->
+    <nav class="hidden sm:flex items-center gap-1 px-4 pt-4">
+      <button data-tab="dashboard" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition">Dashboard</button>
+      <button data-tab="expenses" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition">Expenses</button>
+      <button data-tab="bills" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition">Recurring Bills</button>
+      <button data-tab="reports" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition">Reports</button>
+    </nav>
+
+    <!-- Views Container -->
+    <main class="flex-1 p-4 space-y-5">
+
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="tab-view space-y-5">
+        <!-- Balance Hero Card -->
+        <div id="balance-card" class="rounded-2xl p-6 bg-gradient-to-br from-brand-700 to-teal-900 text-white shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <p class="text-teal-100 text-xs uppercase tracking-wider font-semibold">Current Settlement Balance</p>
+              <h2 id="balance-headline" class="text-2xl sm:text-3xl font-bold mt-1">All settled up!</h2>
+              <p id="balance-subtext" class="text-teal-100/90 text-sm mt-1">Add your first shared expense to start tracking.</p>
+            </div>
+            <button id="btn-settle-up" class="hidden self-start sm:self-center px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-sm font-semibold backdrop-blur-sm transition">
+              Record Settlement
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">This Month Spend</p>
+            <p id="stat-month" class="text-xl font-bold mt-1">C$0.00</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Upcoming Bills</p>
+            <p id="stat-upcoming" class="text-xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p id="stat-p1-label" class="text-xs text-slate-500 dark:text-slate-400 font-medium">Lucas Paid</p>
+            <p id="stat-p1-paid" class="text-xl font-bold mt-1">C$0.00</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p id="stat-p2-label" class="text-xs text-slate-500 dark:text-slate-400 font-medium">Calen Paid</p>
+            <p id="stat-p2-paid" class="text-xl font-bold mt-1">C$0.00</p>
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-bold text-sm">Recent Expenses</h3>
+            <button data-goto="expenses" class="text-xs font-semibold text-brand-700 dark:text-brand-500 hover:underline">View all</button>
+          </div>
+          <div id="recent-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+        </div>
+      </section>
+
+      <!-- EXPENSES LEDGER VIEW -->
+      <section id="view-expenses" class="tab-view hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="filter-search" type="text" placeholder="Search description or funding source..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <select id="filter-category" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="all">All Categories</option>
+          </select>
+          <select id="filter-payer" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="all">All Payers</option>
+          </select>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div id="expenses-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+        </div>
+      </section>
+
+      <!-- RECURRING BILLS VIEW -->
+      <section id="view-bills" class="tab-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-lg">Recurring Bills</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Track due dates and mark paid to auto-advance to next month.</p>
+          </div>
+        </div>
+        <div id="bills-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- REPORTS VIEW -->
+      <section id="view-reports" class="tab-view hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h3 class="font-bold text-sm mb-4">Spending by Category (CAD)</h3>
+            <div class="h-64 flex items-center justify-center"><canvas id="chart-category"></canvas></div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h3 class="font-bold text-sm mb-4">Spending by Funding Source (CAD)</h3>
+            <div class="h-64 flex items-center justify-center"><canvas id="chart-source"></canvas></div>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <h3 class="font-bold text-sm mb-4">Monthly Trend (CAD)</h3>
+          <div class="h-64"><canvas id="chart-monthly"></canvas></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="mobile-nav" class="hidden sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-2 flex items-center justify-around">
+    <button data-tab="dashboard" class="mob-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="home" class="w-5 h-5"></i><span>Home</span>
+    </button>
+    <button data-tab="expenses" class="mob-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="receipt" class="w-5 h-5"></i><span>Expenses</span>
+    </button>
+    <button id="btn-add-mobile" class="-mt-6 w-12 h-12 rounded-full bg-brand-700 text-white shadow-lg flex items-center justify-center">
+      <i data-lucide="plus" class="w-6 h-6"></i>
+    </button>
+    <button data-tab="bills" class="mob-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="calendar-clock" class="w-5 h-5"></i><span>Bills</span>
+    </button>
+    <button data-tab="reports" class="mob-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="pie-chart" class="w-5 h-5"></i><span>Reports</span>
+    </button>
+  </nav>
+
+  <!-- ADD / EDIT EXPENSE MODAL -->
+  <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-base">Add Expense</h3>
+        <button id="btn-close-modal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="expense-form" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="exp-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Description</label>
+            <input id="exp-title" type="text" required placeholder="e.g. Groceries, Rent, Hydro" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Total Amount (CAD)</label>
+            <input id="exp-amount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Category</label>
+            <select id="exp-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Date / Due Date</label>
+            <input id="exp-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Paid By</label>
+            <select id="exp-payer" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Where the Money Came From</label>
+            <input id="exp-source" list="funding-sources" type="text" placeholder="e.g. RBC Avion, Joint Chequing, Cash" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <datalist id="funding-sources">
+              <option value="Joint Chequing" />
+              <option value="Credit Card" />
+              <option value="Personal Chequing" />
+              <option value="Cash / E-Transfer" />
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Split Mode Toggle (% vs Exact C$) -->
+        <div class="rounded-2xl p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Split Between Partners</span>
+            <div class="inline-flex p-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-semibold">
+              <button type="button" id="mode-pct" class="px-3 py-1 rounded-md transition bg-white dark:bg-slate-900 shadow-sm">% Percent</button>
+              <button type="button" id="mode-amt" class="px-3 py-1 rounded-md transition">C$ Exact</button>
+            </div>
+          </div>
+
+          <!-- Percent Controls -->
+          <div id="split-pct-controls" class="space-y-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset="50" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500">50/50</button>
+              <button type="button" data-preset="60" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500">60/40</button>
+              <button type="button" data-preset="70" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500">70/30</button>
+              <button type="button" data-preset="100" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500">100/0</button>
+              <button type="button" data-preset="0" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500">0/100</button>
+            </div>
+            <input id="exp-split-range" type="range" min="0" max="100" value="50" class="w-full accent-brand-700" />
+            <div class="flex justify-between text-xs font-medium">
+              <span id="pct-p1-preview">Lucas: 50% (C$0.00)</span>
+              <span id="pct-p2-preview">Calen: 50% (C$0.00)</span>
+            </div>
+          </div>
+
+          <!-- Exact Dollar Controls -->
+          <div id="split-amt-controls" class="hidden space-y-2">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label id="amt-p1-label" class="block text-xs font-medium mb-1">Lucas's Share (C$)</label>
+                <input id="exp-p1-amt" type="number" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div>
+                <label id="amt-p2-label" class="block text-xs font-medium mb-1">Calen's Share (C$)</label>
+                <input id="exp-p2-amt" type="number" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+            </div>
+            <p id="amt-match-status" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Matches total exactly.</p>
+          </div>
+        </div>
+
+        <!-- Recurring Option -->
+        <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
+            <input id="exp-recurring" type="checkbox" class="rounded accent-brand-700 w-4 h-4" />
+            Recurring monthly bill
+          </label>
+          <select id="exp-frequency" class="hidden px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+            <option value="monthly">Monthly</option>
+            <option value="biweekly">Biweekly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+
+        <!-- Receipt Upload -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Receipt Photo (Optional)</label>
+          <div class="flex items-center gap-3">
+            <label class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 hover:border-brand-500 text-xs font-semibold transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span id="receipt-upload-label">Attach / Take Photo</span>
+              <input id="exp-receipt-input" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div id="receipt-preview-wrap" class="hidden flex items-center gap-2">
+              <img id="receipt-thumb" class="w-10 h-10 object-cover rounded-lg border border-slate-200 dark:border-slate-700" />
+              <button type="button" id="btn-remove-receipt" class="text-xs text-rose-600 font-semibold hover:underline">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="btn-delete-exp" class="hidden px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-sm font-semibold">Delete</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-modal" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancel</button>
+            <button type="submit" id="btn-save-exp" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Save Expense</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RECEIPT LIGHTBOX MODAL -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-2xl w-full flex flex-col items-center">
+      <button id="btn-close-receipt" class="self-end mb-2 p-2 rounded-full bg-white/10 text-white hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <img id="receipt-full-img" class="max-h-[80vh] rounded-2xl shadow-2xl border border-white/10" />
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Settings & Backups</h3>
+        <button id="btn-close-settings" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Partner 1 Name</label>
+          <input id="set-p1" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Partner 2 Name</label>
+          <input id="set-p2" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        </div>
+      </div>
+      <button id="btn-save-names" class="w-full py-2.5 rounded-xl bg-brand-700 text-white text-sm font-semibold hover:bg-brand-800 transition">Save Partner Names</button>
+
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Export Data</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-csv" class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Download CSV</button>
+          <button id="btn-export-json" class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Backup JSON</button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <span id="signed-in-email" class="text-xs text-slate-500 truncate max-w-[210px]"></span>
+        <button id="btn-sign-out" class="text-xs font-semibold text-rose-600 hover:underline">Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTALL HELP MODAL -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Add to Home Screen</h3>
+        <button id="btn-close-install" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="text-sm space-y-3 text-slate-600 dark:text-slate-300">
+        <div>
+          <p class="font-bold text-slate-900 dark:text-white">iPhone / iPad (Safari)</p>
+          <p class="text-xs mt-0.5">Tap the <strong>Share</strong> button at the bottom → scroll down → tap <strong>Add to Home Screen</strong>.</p>
+        </div>
+        <div>
+          <p class="font-bold text-slate-900 dark:text-white">Android (Chrome)</p>
+          <p class="text-xs mt-0.5">Tap the <strong>⋮ menu</strong> (top-right) → tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE + APP LOGIC -->
+  <script type="module">
+    // =========================================================================
+    // 1. FIREBASE CONFIG & ALLOWED EMAILS
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCnMuZJ8S0sjG30LXP0ZkLi6QCEjgGwVMk",
+      authDomain: "splitmate-fba84.firebaseapp.com",
+      projectId: "splitmate-fba84",
+      storageBucket: "splitmate-fba84.firebasestorage.app",
+      messagingSenderId: "681216936504",
+      appId: "1:681216936504:web:5a2dff54e7fd5c692774cd"
+    };
+
+    const ALLOWED_EMAILS = [
+      "lucastaylorleung@gmail.com",
+      "calen995@gmail.com"
+    ].map(e => e.toLowerCase());
+
+    const CATEGORIES = [
+      "Housing & Rent", "Utilities", "Groceries", "Dining & Takeout",
+      "Internet & Phone", "Subscriptions", "Household", "Travel", "Other"
+    ];
+
+    // =========================================================================
+    // 2. FIREBASE IMPORTS & STATE
+    // =========================================================================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, getDoc, onSnapshot, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const state = {
+      p1: "Lucas",
+      p2: "Calen",
+      expenses: [],
+      splitMode: "pct", // 'pct' | 'amt'
+      pendingReceipt: null, // compressed data URL
+      receiptRemoved: false,
+      activeTab: "dashboard",
+      charts: {}
+    };
+
+    const isConfigured = !FIREBASE_CONFIG.apiKey.startsWith("PASTE_");
+    let auth, db, unsubExpenses;
+
+    const $ = id => document.getElementById(id);
+    const fmt = n => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(n) || 0);
+    const todayStr = () => new Date().toISOString().split('T')[0];
+
+    // Theme setup
+    if (localStorage.getItem('splitmate_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+    $('btn-theme').onclick = () => {
+      document.documentElement.classList.toggle('dark');
+      localStorage.setItem('splitmate_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      if (state.activeTab === 'reports') renderCharts();
+    };
+
+    // Populate Category Selects
+    $('exp-category').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+    $('filter-category').innerHTML = `<option value="all">All Categories</option>` + CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    function syncPartnerSelects() {
+      $('exp-payer').innerHTML = `<option value="p1">${state.p1}</option><option value="p2">${state.p2}</option>`;
+      $('filter-payer').innerHTML = `<option value="all">All Payers</option><option value="p1">${state.p1}</option><option value="p2">${state.p2}</option>`;
+      $('stat-p1-label').textContent = `${state.p1} Paid`;
+      $('stat-p2-label').textContent = `${state.p2} Paid`;
+      $('amt-p1-label').textContent = `${state.p1}'s Share (C$)`;
+      $('amt-p2-label').textContent = `${state.p2}'s Share (C$)`;
+      $('set-p1').value = state.p1;
+      $('set-p2').value = state.p2;
+      updateSplitPreviews();
+    }
+
+    // =========================================================================
+    // 3. AUTH INITIALIZATION
+    // =========================================================================
+    $('auth-screen').classList.remove('hidden');
+    if (!isConfigured) {
+      $('config-warning').classList.remove('hidden');
+      $('btn-google-signin').disabled = true;
+      $('btn-google-signin').classList.add('opacity-50', 'cursor-not-allowed');
+    } else {
+      const app = initializeApp(FIREBASE_CONFIG);
+      auth = getAuth(app);
+      db = getFirestore(app);
+
+      $('btn-google-signin').onclick = async () => {
+        $('auth-error').classList.add('hidden');
+        try {
+          await signInWithPopup(auth, new GoogleAuthProvider());
+        } catch (err) {
+          $('auth-error').textContent = err.message;
+          $('auth-error').classList.remove('hidden');
+        }
+      };
+
+      $('btn-sign-out').onclick = () => signOut(auth);
+
+      onAuthStateChanged(auth, async user => {
+        if (!user) {
+          if (unsubExpenses) unsubExpenses();
+          $('auth-screen').classList.remove('hidden');
+          $('app-shell').classList.add('hidden');
+          $('mobile-nav').classList.add('hidden');
+          return;
+        }
+        const email = (user.email || "").toLowerCase();
+        if (!ALLOWED_EMAILS.includes(email)) {
+          await signOut(auth);
+          $('auth-error').textContent = `Access denied for ${user.email}. Only authorized partners can view this app.`;
+          $('auth-error').classList.remove('hidden');
+          return;
+        }
+        $('signed-in-email').textContent = user.email;
+        $('auth-screen').classList.add('hidden');
+        $('app-shell').classList.remove('hidden');
+        $('mobile-nav').classList.remove('hidden');
+        await loadSettingsAndSubscribe();
+      });
+    }
+
+    async function loadSettingsAndSubscribe() {
+      const settingsSnap = await getDoc(doc(db, 'meta', 'settings'));
+      if (settingsSnap.exists()) {
+        const d = settingsSnap.data();
+        if (d.p1) state.p1 = d.p1;
+        if (d.p2) state.p2 = d.p2;
+      }
+      syncPartnerSelects();
+
+      const q = query(collection(db, 'expenses'), orderBy('date', 'desc'));
+      unsubExpenses = onSnapshot(q, snap => {
+        state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      }, err => {
+        $('sync-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
+        $('sync-label').textContent = 'Sync Error';
+        console.error(err);
+      });
+    }
+
+    // =========================================================================
+    // 4. BALANCE & RENDERING
+    // =========================================================================
+    function calcBalance() {
+      let p2OwesP1 = 0; // positive => p2 owes p1
+      let p1Paid = 0, p2Paid = 0;
+      for (const e of state.expenses) {
+        const amt = Number(e.amount) || 0;
+        const p1Share = e.splitMode === 'amt' && e.p1Amount != null
+          ? Number(e.p1Amount)
+          : amt * ((e.p1Percent ?? 50) / 100);
+        const p2Share = amt - p1Share;
+
+        if (e.payer === 'p1') {
+          p1Paid += amt;
+          p2OwesP1 += p2Share;
+        } else {
+          p2Paid += amt;
+          p2OwesP1 -= p1Share;
+        }
+      }
+      return { p2OwesP1, p1Paid, p2Paid };
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderExpensesList();
+      renderBills();
+      if (state.activeTab === 'reports') renderCharts();
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      const { p2OwesP1, p1Paid, p2Paid } = calcBalance();
+      const abs = Math.abs(p2OwesP1);
+      if (abs < 0.01) {
+        $('balance-headline').textContent = "All settled up!";
+        $('balance-subtext').textContent = state.expenses.length
+          ? "Neither of you owes anything right now."
+          : "Add your first shared expense to start tracking.";
+        $('btn-settle-up').classList.add('hidden');
+      } else if (p2OwesP1 > 0) {
+        $('balance-headline').textContent = `${state.p2} owes ${state.p1} ${fmt(abs)}`;
+        $('balance-subtext').textContent = `Based on ${state.expenses.length} shared transaction${state.expenses.length === 1 ? '' : 's'}.`;
+        $('btn-settle-up').classList.remove('hidden');
+      } else {
+        $('balance-headline').textContent = `${state.p1} owes ${state.p2} ${fmt(abs)}`;
+        $('balance-subtext').textContent = `Based on ${state.expenses.length} shared transaction${state.expenses.length === 1 ? '' : 's'}.`;
+        $('btn-settle-up').classList.remove('hidden');
+      }
+
+      const currentMonth = todayStr().slice(0, 7);
+      const monthTotal = state.expenses
+        .filter(e => !e.isSettlement && (e.date || '').startsWith(currentMonth))
+        .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      $('stat-month').textContent = fmt(monthTotal);
+      $('stat-upcoming').textContent = state.expenses.filter(e => e.recurring).length;
+      $('stat-p1-paid').textContent = fmt(p1Paid);
+      $('stat-p2-paid').textContent = fmt(p2Paid);
+
+      const recent = state.expenses.slice(0, 5);
+      $('recent-list').innerHTML = recent.length
+        ? recent.map(expenseRowHTML).join('')
+        : `<div class="p-8 text-center text-sm text-slate-400">No expenses yet. Tap <strong>+ Add Expense</strong> to get started!</div>`;
+      bindRowEvents($('recent-list'));
+    }
+
+    function expenseRowHTML(e) {
+      const payerName = e.payer === 'p1' ? state.p1 : state.p2;
+      const splitBadge = e.splitMode === 'amt' && e.p1Amount != null
+        ? `${state.p1} ${fmt(e.p1Amount)} / ${state.p2} ${fmt(e.amount - e.p1Amount)}`
+        : `${e.p1Percent ?? 50}/${100 - (e.p1Percent ?? 50)}`;
+      return `
+        <div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition cursor-pointer exp-row" data-id="${e.id}">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <p class="font-semibold text-sm truncate">${escapeHtml(e.title)}</p>
+              ${e.recurring ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300">Recurring</span>` : ''}
+              ${e.hasReceipt ? `<button type="button" data-receipt-id="${e.id}" class="btn-view-receipt text-slate-400 hover:text-brand-600" title="View Receipt"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i></button>` : ''}
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              ${e.date} · ${payerName} paid${e.source ? ` · ${escapeHtml(e.source)}` : ''} · ${splitBadge}
+            </p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="font-bold text-sm">${fmt(e.amount)}</p>
+            <p class="text-[11px] text-slate-400">${escapeHtml(e.category || 'Other')}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindRowEvents(container) {
+      container.querySelectorAll('.exp-row').forEach(row => {
+        row.onclick = () => openExpenseModal(row.dataset.id);
+      });
+      container.querySelectorAll('.btn-view-receipt').forEach(btn => {
+        btn.onclick = async ev => {
+          ev.stopPropagation();
+          const snap = await getDoc(doc(db, 'receipts', btn.dataset.receiptId));
+          if (snap.exists() && snap.data().dataUrl) {
+            $('receipt-full-img').src = snap.data().dataUrl;
+            $('receipt-modal').classList.remove('hidden');
+          }
+        };
+      });
+    }
+
+    function renderExpensesList() {
+      const q = $('filter-search').value.trim().toLowerCase();
+      const cat = $('filter-category').value;
+      const payer = $('filter-payer').value;
+      const filtered = state.expenses.filter(e => {
+        if (cat !== 'all' && e.category !== cat) return false;
+        if (payer !== 'all' && e.payer !== payer) return false;
+        if (q && !(`${e.title} ${e.source || ''} ${e.category || ''}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      $('expenses-list').innerHTML = filtered.length
+        ? filtered.map(expenseRowHTML).join('')
+        : `<div class="p-8 text-center text-sm text-slate-400">No matching expenses found.</div>`;
+      bindRowEvents($('expenses-list'));
+    }
+
+    function renderBills() {
+      const bills = state.expenses.filter(e => e.recurring).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const today = todayStr();
+      $('bills-list').innerHTML = bills.length ? bills.map(b => {
+        const overdue = b.date < today;
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-bold text-sm">${escapeHtml(b.title)}</h4>
+                  ${overdue ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">Overdue</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Due: <strong>${b.date}</strong> · ${b.frequency || 'monthly'}</p>
+                <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(b.source || 'Unspecified source')}</p>
+              </div>
+              <p class="font-bold text-base">${fmt(b.amount)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-bill-edit="${b.id}" class="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Edit</button>
+              <button data-bill-pay="${b.id}" class="flex-1 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold">Mark Paid & Advance</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200 dark:border-slate-800">No recurring bills yet. Check "Recurring monthly bill" when adding an expense.</div>`;
+
+      $('bills-list').querySelectorAll('[data-bill-edit]').forEach(btn => {
+        btn.onclick = () => openExpenseModal(btn.dataset.billEdit);
+      });
+      $('bills-list').querySelectorAll('[data-bill-pay]').forEach(btn => {
+        btn.onclick = async () => {
+          const b = state.expenses.find(x => x.id === btn.dataset.billPay);
+          if (!b) return;
+          const next = new Date(b.date + 'T12:00:00');
+          if (b.frequency === 'biweekly') next.setDate(next.getDate() + 14);
+          else if (b.frequency === 'yearly') next.setFullYear(next.getFullYear() + 1);
+          else next.setMonth(next.getMonth() + 1);
+          const nextDate = next.toISOString().split('T')[0];
+
+          const copyId = 'exp_' + Date.now();
+          await setDoc(doc(db, 'expenses', copyId), {
+            ...b, id: copyId, recurring: false, date: todayStr()
+          });
+          await setDoc(doc(db, 'expenses', b.id), { ...b, date: nextDate });
+        };
+      });
+    }
+
+    function renderCharts() {
+      const textColor = document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#334155';
+      const byCat = {}, bySource = {}, byMonth = {};
+      for (const e of state.expenses) {
+        if (e.isSettlement) continue;
+        const a = Number(e.amount) || 0;
+        byCat[e.category || 'Other'] = (byCat[e.category || 'Other'] || 0) + a;
+        bySource[e.source || 'Unspecified'] = (bySource[e.source || 'Unspecified'] || 0) + a;
+        const m = (e.date || '').slice(0, 7) || 'Unknown';
+        byMonth[m] = (byMonth[m] || 0) + a;
+      }
+
+      const palette = ['#0f766e', '#14b8a6', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#ef4444', '#64748b'];
+      ['cat', 'src', 'mon'].forEach(k => { if (state.charts[k]) state.charts[k].destroy(); });
+
+      state.charts.cat = new Chart($('chart-category'), {
+        type: 'doughnut',
+        data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: palette, borderWidth: 0 }] },
+        options: { plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12 } } } }
+      });
+
+      state.charts.src = new Chart($('chart-source'), {
+        type: 'doughnut',
+        data: { labels: Object.keys(bySource), datasets: [{ data: Object.values(bySource), backgroundColor: palette.slice().reverse(), borderWidth: 0 }] },
+        options: { plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12 } } } }
+      });
+
+      const months = Object.keys(byMonth).sort();
+      state.charts.mon = new Chart($('chart-monthly'), {
+        type: 'bar',
+        data: { labels: months, datasets: [{ label: 'Total Spend (CAD)', data: months.map(m => byMonth[m]), backgroundColor: '#0f766e', borderRadius: 8 }] },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. SPLIT MODE & MODAL LOGIC
+    // =========================================================================
+    function setSplitMode(mode) {
+      state.splitMode = mode;
+      const isPct = mode === 'pct';
+      $('split-pct-controls').classList.toggle('hidden', !isPct);
+      $('split-amt-controls').classList.toggle('hidden', isPct);
+      $('mode-pct').className = isPct ? 'px-3 py-1 rounded-md transition bg-white dark:bg-slate-900 shadow-sm' : 'px-3 py-1 rounded-md transition';
+      $('mode-amt').className = !isPct ? 'px-3 py-1 rounded-md transition bg-white dark:bg-slate-900 shadow-sm' : 'px-3 py-1 rounded-md transition';
+      updateSplitPreviews();
+    }
+
+    function updateSplitPreviews() {
+      const total = Number($('exp-amount').value) || 0;
+      const pct = Number($('exp-split-range').value);
+      $('pct-p1-preview').textContent = `${state.p1}: ${pct}% (${fmt(total * pct / 100)})`;
+      $('pct-p2-preview').textContent = `${state.p2}: ${100 - pct}% (${fmt(total * (100 - pct) / 100)})`;
+
+      if (state.splitMode === 'amt') {
+        const a1 = Number($('exp-p1-amt').value) || 0;
+        const a2 = Number($('exp-p2-amt').value) || 0;
+        const diff = total - (a1 + a2);
+        if (Math.abs(diff) < 0.01) {
+          $('amt-match-status').textContent = 'Matches total exactly.';
+          $('amt-match-status').className = 'text-[11px] font-medium text-emerald-600 dark:text-emerald-400';
+        } else {
+          $('amt-match-status').textContent = `Off by ${fmt(Math.abs(diff))} (${diff > 0 ? 'remaining' : 'over'})`;
+          $('amt-match-status').className = 'text-[11px] font-medium text-rose-600 dark:text-rose-400';
+        }
+      }
+    }
+
+    $('mode-pct').onclick = () => setSplitMode('pct');
+    $('mode-amt').onclick = () => {
+      const total = Number($('exp-amount').value) || 0;
+      const pct = Number($('exp-split-range').value);
+      if (!$('exp-p1-amt').value && !$('exp-p2-amt').value && total > 0) {
+        const p1 = (total * pct / 100).toFixed(2);
+        $('exp-p1-amt').value = p1;
+        $('exp-p2-amt').value = (total - Number(p1)).toFixed(2);
+      }
+      setSplitMode('amt');
+    };
+
+    $('exp-amount').oninput = updateSplitPreviews;
+    $('exp-split-range').oninput = updateSplitPreviews;
+    $('exp-p1-amt').oninput = () => {
+      const total = Number($('exp-amount').value) || 0;
+      const v = Math.max(0, Math.min(total, Number($('exp-p1-amt').value) || 0));
+      $('exp-p2-amt').value = (total - v).toFixed(2);
+      updateSplitPreviews();
+    };
+    $('exp-p2-amt').oninput = () => {
+      const total = Number($('exp-amount').value) || 0;
+      const v = Math.max(0, Math.min(total, Number($('exp-p2-amt').value) || 0));
+      $('exp-p1-amt').value = (total - v).toFixed(2);
+      updateSplitPreviews();
+    };
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.onclick = () => {
+        $('exp-split-range').value = btn.dataset.preset;
+        updateSplitPreviews();
+      };
+    });
+
+    $('exp-recurring').onchange = () => {
+      $('exp-frequency').classList.toggle('hidden', !$('exp-recurring').checked);
+    };
+
+    // Receipt compression
+    $('exp-receipt-input').onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1100;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          state.pendingReceipt = canvas.toDataURL('image/jpeg', 0.72);
+          state.receiptRemoved = false;
+          $('receipt-thumb').src = state.pendingReceipt;
+          $('receipt-preview-wrap').classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    $('btn-remove-receipt').onclick = () => {
+      state.pendingReceipt = null;
+      state.receiptRemoved = true;
+      $('exp-receipt-input').value = '';
+      $('receipt-preview-wrap').classList.add('hidden');
+    };
+
+    function openExpenseModal(id = null) {
+      $('expense-form').reset();
+      state.pendingReceipt = null;
+      state.receiptRemoved = false;
+      $('receipt-preview-wrap').classList.add('hidden');
+      $('btn-delete-exp').classList.add('hidden');
+
+      if (id) {
+        const e = state.expenses.find(x => x.id === id);
+        if (!e) return;
+        $('modal-title').textContent = 'Edit Expense';
+        $('exp-id').value = e.id;
+        $('exp-title').value = e.title;
+        $('exp-amount').value = e.amount;
+        $('exp-category').value = e.category || 'Other';
+        $('exp-date').value = e.date;
+        $('exp-payer').value = e.payer;
+        $('exp-source').value = e.source || '';
+        $('exp-split-range').value = e.p1Percent ?? 50;
+        $('exp-p1-amt').value = e.p1Amount != null ? Number(e.p1Amount).toFixed(2) : '';
+        $('exp-p2-amt').value = e.p1Amount != null ? (Number(e.amount) - Number(e.p1Amount)).toFixed(2) : '';
+        $('exp-recurring').checked = !!e.recurring;
+        $('exp-frequency').value = e.frequency || 'monthly';
+        $('exp-frequency').classList.toggle('hidden', !e.recurring);
+        setSplitMode(e.splitMode === 'amt' ? 'amt' : 'pct');
+        $('btn-delete-exp').classList.remove('hidden');
+        if (e.hasReceipt) {
+          getDoc(doc(db, 'receipts', e.id)).then(s => {
+            if (s.exists() && s.data().dataUrl) {
+              $('receipt-thumb').src = s.data().dataUrl;
+              $('receipt-preview-wrap').classList.remove('hidden');
+            }
+          });
+        }
+      } else {
+        $('modal-title').textContent = 'Add Expense';
+        $('exp-id').value = '';
+        $('exp-date').value = todayStr();
+        $('exp-split-range').value = 50;
+        $('exp-frequency').classList.add('hidden');
+        setSplitMode('pct');
+      }
+      $('expense-modal').classList.remove('hidden');
+      updateSplitPreviews();
+    }
+
+    $('btn-close-modal').onclick = $('btn-cancel-modal').onclick = () => $('expense-modal').classList.add('hidden');
+    $('btn-add-desktop').onclick = $('btn-add-mobile').onclick = () => openExpenseModal();
+
+    $('expense-form').onsubmit = async ev => {
+      ev.preventDefault();
+      const total = Number($('exp-amount').value);
+      let p1Percent = Number($('exp-split-range').value);
+      let p1Amount = total * (p1Percent / 100);
+
+      if (state.splitMode === 'amt') {
+        const a1 = Number($('exp-p1-amt').value) || 0;
+        const a2 = Number($('exp-p2-amt').value) || 0;
+        if (Math.abs((a1 + a2) - total) >= 0.01) {
+          alert(`Your exact dollar shares must add up to ${fmt(total)}.`);
+          return;
+        }
+        p1Amount = a1;
+        p1Percent = total > 0 ? Math.round((a1 / total) * 1000) / 10 : 50;
+      }
+
+      const existingId = $('exp-id').value;
+      const existing = existingId ? state.expenses.find(x => x.id === existingId) : null;
+      const id = existingId || 'exp_' + Date.now();
+
+      let hasReceipt = existing?.hasReceipt || false;
+      if (state.pendingReceipt) {
+        await setDoc(doc(db, 'receipts', id), { dataUrl: state.pendingReceipt, updatedAt: todayStr() });
+        hasReceipt = true;
+      } else if (state.receiptRemoved && hasReceipt) {
+        await deleteDoc(doc(db, 'receipts', id));
+        hasReceipt = false;
+      }
+
+      await setDoc(doc(db, 'expenses', id), {
+        title: $('exp-title').value.trim(),
+        amount: total,
+        category: $('exp-category').value,
+        date: $('exp-date').value,
+        payer: $('exp-payer').value,
+        source: $('exp-source').value.trim(),
+        splitMode: state.splitMode,
+        p1Percent,
+        p1Amount,
+        recurring: $('exp-recurring').checked,
+        frequency: $('exp-frequency').value,
+        hasReceipt
+      });
+
+      $('expense-modal').classList.add('hidden');
+    };
+
+    $('btn-delete-exp').onclick = async () => {
+      const id = $('exp-id').value;
+      if (!id || !confirm('Delete this expense?')) return;
+      await deleteDoc(doc(db, 'expenses', id));
+      await deleteDoc(doc(db, 'receipts', id)).catch(() => {});
+      $('expense-modal').classList.add('hidden');
+    };
+
+    $('btn-settle-up').onclick = async () => {
+      const { p2OwesP1 } = calcBalance();
+      const abs = Math.abs(p2OwesP1);
+      if (abs < 0.01) return;
+      const debtor = p2OwesP1 > 0 ? 'p2' : 'p1';
+      if (!confirm(`Record a ${fmt(abs)} settlement payment from ${debtor === 'p1' ? state.p1 : state.p2}?`)) return;
+      const id = 'settle_' + Date.now();
+      await setDoc(doc(db, 'expenses', id), {
+        title: 'Settlement Payment',
+        amount: Number(abs.toFixed(2)),
+        category: 'Other',
+        date: todayStr(),
+        payer: debtor,
+        source: 'E-Transfer',
+        splitMode: 'pct',
+        p1Percent: debtor === 'p1' ? 0 : 100,
+        p1Amount: debtor === 'p1' ? 0 : Number(abs.toFixed(2)),
+        recurring: false,
+        isSettlement: true,
+        hasReceipt: false
+      });
+    };
+
+    // =========================================================================
+    // 6. TABS, MODALS, EXPORT & HELPERS
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-view').forEach(s => s.classList.add('hidden'));
+      $(`view-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.className = `tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition ${active ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-400 shadow-sm border border-slate-200 dark:border-slate-800' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`;
+      });
+      document.querySelectorAll('.mob-tab-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.className = `mob-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium ${active ? 'text-brand-700 dark:text-brand-400' : 'text-slate-400'}`;
+      });
+      if (tab === 'reports') renderCharts();
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => switchTab(b.dataset.goto));
+    $('filter-search').oninput = $('filter-category').onchange = $('filter-payer').onchange = renderExpensesList;
+
+    $('btn-close-receipt').onclick = () => $('receipt-modal').classList.add('hidden');
+    $('receipt-modal').onclick = e => { if (e.target.id === 'receipt-modal') $('receipt-modal').classList.add('hidden'); };
+
+    $('btn-settings').onclick = () => $('settings-modal').classList.remove('hidden');
+    $('btn-close-settings').onclick = () => $('settings-modal').classList.add('hidden');
+    $('btn-save-names').onclick = async () => {
+      state.p1 = $('set-p1').value.trim() || 'Partner 1';
+      state.p2 = $('set-p2').value.trim() || 'Partner 2';
+      await setDoc(doc(db, 'meta', 'settings'), { p1: state.p1, p2: state.p2 });
+      syncPartnerSelects();
+      renderAll();
+      $('settings-modal').classList.add('hidden');
+    };
+
+    $('btn-install-help').onclick = () => $('install-modal').classList.remove('hidden');
+    $('btn-close-install').onclick = () => $('install-modal').classList.add('hidden');
+
+    $('btn-export-csv').onclick = () => {
+      const header = ['Date', 'Title', 'Amount (CAD)', 'Category', 'Paid By', 'Funding Source', 'Split Mode', `${state.p1} Share (CAD)`, 'Recurring'];
+      const rows = state.expenses.map(e => [
+        e.date, `"${(e.title || '').replace(/"/g, '""')}"`, e.amount, e.category,
+        e.payer === 'p1' ? state.p1 : state.p2, `"${(e.source || '').replace(/"/g, '""')}"`,
+        e.splitMode || 'pct', Number(e.p1Amount ?? (e.amount * (e.p1Percent ?? 50) / 100)).toFixed(2), e.recurring ? 'Yes' : 'No'
+      ].join(','));
+      downloadFile('splitmate-expenses.csv', [header.join(','), ...rows].join('\n'), 'text/csv');
+    };
+
+    $('btn-export-json').onclick = () => {
+      downloadFile('splitmate-backup.json', JSON.stringify({ p1: state.p1, p2: state.p2, expenses: state.expenses }, null, 2), 'application/json');
+    };
+
+    function downloadFile(name, content, type) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type }));
+      a.download = name;
+      a.click();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
+    }
+
+    switchTab('dashboard');
+    lucide.createIcons();
+  </script>
+</body>
+</html>
