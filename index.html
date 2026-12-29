@@ -793,8 +793,15 @@
     $('btn-export-json').onclick = () => {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ p1: state.p1, p2: state.p2, expenses: state.expenses }, null, 2)], { type: 'application/json' })); a.download = 'splitmate-backup.json'; a.click();
     };
-    function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m])); }
-
+   function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({
+    '&': String.fromCharCode(38) + 'amp;',
+    '<': String.fromCharCode(38) + 'lt;',
+    '>': String.fromCharCode(38) + 'gt;',
+    '"': String.fromCharCode(38) + 'quot;',
+    "'": String.fromCharCode(38) + '#39;'
+  }[m]));
+}
     switchTab('dashboard');
     if (window.lucide) lucide.createIcons();
   </script>
