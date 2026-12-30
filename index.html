@@ -8,8 +8,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SplitMate" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230f766e'/><text x='90' y='118' font-size='88' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-weight='700'>$</text></svg>" />
-  <link rel="manifest" id="pwa-manifest" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -32,8 +37,8 @@
       }
     };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js is lazy-loaded the first time Reports is opened. -->
+  <script defer src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <style>
     body { -webkit-tap-highlight-color: transparent; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -43,24 +48,6 @@
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
-  <script>
-    const manifestObj = {
-      name: "SplitMate",
-      short_name: "SplitMate",
-      start_url: "./",
-      display: "standalone",
-      background_color: "#0f172a",
-      theme_color: "#0f766e",
-      icons: [{
-        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='42' fill='%230f766e'/><text x='96' y='128' font-size='96' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-weight='700'>$</text></svg>",
-        sizes: "192x192",
-        type: "image/svg+xml"
-      }]
-    };
-    document.getElementById('pwa-manifest').href = URL.createObjectURL(
-      new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' })
-    );
-  </script>
 
   <!-- OFFLINE BANNER -->
   <div id="offline-banner" class="hidden fixed top-0 inset-x-0 z-50 bg-amber-500 text-slate-950 text-center text-xs font-bold py-1.5 px-4 shadow-md">
@@ -106,14 +93,14 @@
       </div>
 
       <div class="flex items-center gap-1.5">
-        <button id="btn-install-help" title="Add to Home Screen" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+        <button id="btn-install-help" title="Add to Home Screen" aria-label="Add to Home Screen" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
           <i data-lucide="smartphone" class="w-4 h-4"></i>
         </button>
-        <button id="btn-theme" title="Toggle Dark Mode" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+        <button id="btn-theme" title="Toggle Dark Mode" aria-label="Toggle dark mode" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
           <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
           <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
         </button>
-        <button id="btn-settings" title="Settings & Export" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+        <button id="btn-settings" title="Settings & Export" aria-label="Settings and export" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
           <i data-lucide="settings" class="w-4 h-4"></i>
         </button>
         <button id="btn-add-desktop" class="hidden sm:inline-flex items-center gap-1.5 ml-1 px-3.5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition">
@@ -213,6 +200,9 @@
 
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div id="expenses-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+          <div id="expenses-more" class="hidden p-3 text-center border-t border-slate-100 dark:border-slate-800">
+            <button id="btn-show-more" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Show more</button>
+          </div>
         </div>
       </section>
 
@@ -267,7 +257,7 @@
     <button data-tab="expenses" class="mob-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
       <i data-lucide="receipt" class="w-5 h-5"></i><span>Expenses</span>
     </button>
-    <button id="btn-add-mobile" class="-mt-6 w-12 h-12 rounded-full bg-brand-700 text-white shadow-lg flex items-center justify-center">
+    <button id="btn-add-mobile" aria-label="Add expense" class="-mt-6 w-12 h-12 rounded-full bg-brand-700 text-white shadow-lg flex items-center justify-center">
       <i data-lucide="plus" class="w-6 h-6"></i>
     </button>
     <button data-tab="bills" class="mob-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
@@ -278,6 +268,9 @@
     </button>
   </nav>
 
+  <!-- GENERIC TOAST -->
+  <div id="app-toast" role="status" aria-live="polite" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 text-xs font-semibold text-center"></div>
+
   <!-- UNDO DELETE TOAST -->
   <div id="undo-toast" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-4 text-xs font-semibold">
     <span id="undo-toast-text">Expense deleted</span>
@@ -285,11 +278,11 @@
   </div>
 
   <!-- ADD / EDIT EXPENSE MODAL -->
-  <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="expense-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <h3 id="modal-title" class="font-bold text-base">Add Expense</h3>
-        <button id="btn-close-modal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button id="btn-close-modal" aria-label="Close expense editor" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
       <form id="expense-form" class="p-5 space-y-4 overflow-y-auto">
@@ -399,7 +392,7 @@
               <input id="exp-receipt-input" type="file" accept="image/*" class="hidden" />
             </label>
             <div id="receipt-preview-wrap" class="hidden flex items-center gap-2">
-              <img id="receipt-thumb" class="w-10 h-10 object-cover rounded-lg border border-slate-200 dark:border-slate-700" />
+              <img id="receipt-thumb" alt="Receipt preview" class="w-10 h-10 object-cover rounded-lg border border-slate-200 dark:border-slate-700" />
               <button type="button" id="btn-remove-receipt" class="text-xs text-rose-600 font-semibold hover:underline">Remove</button>
             </div>
           </div>
@@ -420,24 +413,24 @@
   </div>
 
   <!-- RECEIPT LIGHTBOX -->
-  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="receipt-modal" role="dialog" aria-modal="true" aria-label="Receipt photo" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="relative max-w-2xl w-full flex flex-col items-center gap-3">
       <div class="w-full flex items-center justify-end gap-2">
         <a id="btn-download-receipt" download="splitmate-receipt.jpg" class="px-3.5 py-1.5 rounded-full bg-white/15 text-white hover:bg-white/25 text-xs font-semibold flex items-center gap-1.5">
           <i data-lucide="download" class="w-3.5 h-3.5"></i> Download
         </a>
-        <button id="btn-close-receipt" class="p-2 rounded-full bg-white/15 text-white hover:bg-white/25"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button id="btn-close-receipt" aria-label="Close receipt" class="p-2 rounded-full bg-white/15 text-white hover:bg-white/25"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <img id="receipt-full-img" class="max-h-[78vh] rounded-2xl shadow-2xl border border-white/10" />
+      <img id="receipt-full-img" alt="Receipt photo" class="max-h-[78vh] rounded-2xl shadow-2xl border border-white/10" />
     </div>
   </div>
 
   <!-- SETTINGS MODAL -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="settings-modal" role="dialog" aria-modal="true" aria-label="Settings and backups" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-base">Settings & Backups</h3>
-        <button id="btn-close-settings" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button id="btn-close-settings" aria-label="Close settings" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
       <div class="space-y-3">
@@ -484,11 +477,11 @@
   </div>
 
   <!-- INSTALL HELP MODAL -->
-  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="install-modal" role="dialog" aria-modal="true" aria-label="Add to Home Screen" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-base">Add to Home Screen</h3>
-        <button id="btn-close-install" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button id="btn-close-install" aria-label="Close install help" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="text-sm space-y-3 text-slate-600 dark:text-slate-300">
         <div>
@@ -518,7 +511,7 @@
 
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, getDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, getDoc, onSnapshot, query, orderBy, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
     const state = {
       p1: "Lucas",
@@ -531,13 +524,46 @@
       receiptRemoved: false,
       activeTab: "dashboard",
       charts: {},
+      chartsDirty: true,
+      chartLibPromise: null,
+      expensesShown: 100,
+      userEmail: "",
       lastDeleted: null,
-      undoTimer: null
+      undoTimer: null,
+      toastTimer: null
     };
 
     const $ = id => document.getElementById(id);
-    const fmt = n => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(n) || 0);
-    const todayStr = () => new Date().toISOString().split('T')[0];
+    const cadFmt = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' });
+    const fmt = n => cadFmt.format(Number(n) || 0);
+    const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+    // Local calendar date (not UTC) so evenings in Edmonton do not roll to tomorrow.
+    const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const isTemplate = e => !!e.recurring && !e.isSettlement;
+    const newId = prefix => prefix + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+    function toast(msg) {
+      const t = $('app-toast'); t.textContent = msg; t.classList.remove('hidden');
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => t.classList.add('hidden'), 4200);
+    }
+    function refreshIcons(root) {
+      if (!window.lucide) return;
+      try { lucide.createIcons(root ? { root } : undefined); }
+      catch (e) { try { lucide.createIcons(); } catch (_) {} }
+    }
+    // Disable a button while an async action runs; surface errors to the user.
+    async function withBusy(btn, fn) {
+      if (btn && btn.disabled) return;
+      const orig = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+      try { return await fn(); }
+      catch (err) { console.error(err); toast('Something went wrong: ' + (err.message || err)); }
+      finally { if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); if (orig && btn.id === 'btn-save-exp') btn.textContent = orig; } }
+    }
+    const audit = (existing) => ({
+      ...(existing && existing.createdBy ? { createdBy: existing.createdBy, createdAt: existing.createdAt } : { createdBy: state.userEmail, createdAt: new Date().toISOString() }),
+      updatedBy: state.userEmail, updatedAt: new Date().toISOString()
+    });
 
     // Offline indicator
     function updateOnlineStatus() {
@@ -552,15 +578,16 @@
     $('btn-theme').onclick = () => {
       document.documentElement.classList.toggle('dark');
       localStorage.setItem('splitmate_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      state.chartsDirty = true;
       if (state.activeTab === 'reports') renderCharts();
     };
 
-    $('exp-category').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
-    $('filter-category').innerHTML = `<option value="all">All Categories</option>` + CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+    $('exp-category').innerHTML = CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    $('filter-category').innerHTML = `<option value="all">All Categories</option>` + CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
 
     function syncPartnerSelects() {
-      $('exp-payer').innerHTML = `<option value="p1">${state.p1}</option><option value="p2">${state.p2}</option>`;
-      $('filter-payer').innerHTML = `<option value="all">All Payers</option><option value="p1">${state.p1}</option><option value="p2">${state.p2}</option>`;
+      $('exp-payer').innerHTML = `<option value="p1">${esc(state.p1)}</option><option value="p2">${esc(state.p2)}</option>`;
+      $('filter-payer').innerHTML = `<option value="all">All Payers</option><option value="p1">${esc(state.p1)}</option><option value="p2">${esc(state.p2)}</option>`;
       $('stat-p1-label').textContent = `${state.p1} Paid`;
       $('stat-p2-label').textContent = `${state.p2} Paid`;
       $('amt-p1-label').textContent = `${state.p1}'s Share (C$)`;
@@ -571,7 +598,7 @@
       $('settings-budgets').innerHTML = CATEGORIES.map(c => `
         <div>
           <label class="block text-[10px] font-semibold text-slate-500 truncate mb-0.5">${c}</label>
-          <input data-budget-cat="${c}" type="number" min="0" step="10" placeholder="No limit" value="${state.budgets[c] || ''}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          <input data-budget-cat="${c}" type="number" min="0" step="10" placeholder="No limit" value="${esc(state.budgets[c] || '')}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
         </div>
       `).join('');
       updateSplitPreviews();
@@ -580,7 +607,7 @@
     function syncMonthFilterOptions() {
       const cur = $('filter-month').value || 'all';
       const months = [...new Set(state.expenses.map(e => (e.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
-      $('filter-month').innerHTML = `<option value="all">All Time</option>` + months.map(m => `<option value="${m}">${m}</option>`).join('');
+      $('filter-month').innerHTML = `<option value="all">All Time</option>` + months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
       if (months.includes(cur) || cur === 'all') $('filter-month').value = cur;
     }
 
@@ -615,6 +642,7 @@
         $('auth-error').classList.remove('hidden');
         return;
       }
+      state.userEmail = (user.email || '').toLowerCase();
       $('signed-in-email').textContent = user.email;
       $('auth-screen').classList.add('hidden');
       $('app-shell').classList.remove('hidden');
@@ -630,6 +658,7 @@
       syncPartnerSelects();
       unsubExpenses = onSnapshot(query(collection(db, 'expenses'), orderBy('date', 'desc')), snap => {
         state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.chartsDirty = true;
         syncMonthFilterOptions();
         renderAll();
       }, err => {
@@ -642,12 +671,13 @@
     function calcBalance() {
       let p2OwesP1 = 0, p1Paid = 0, p2Paid = 0;
       for (const e of state.expenses) {
-        const amt = Number(e.amount) || 0;
-        const p1Share = e.splitMode === 'amt' && e.p1Amount != null ? Number(e.p1Amount) : amt * ((e.p1Percent ?? 50) / 100);
+        if (isTemplate(e)) continue; // unpaid recurring templates do not affect the balance
+        const amt = round2(e.amount);
+        const p1Share = round2(e.splitMode === 'amt' && e.p1Amount != null ? e.p1Amount : amt * ((e.p1Percent ?? 50) / 100));
         if (e.payer === 'p1') { p1Paid += amt; p2OwesP1 += (amt - p1Share); }
         else { p2Paid += amt; p2OwesP1 -= p1Share; }
       }
-      return { p2OwesP1, p1Paid, p2Paid };
+      return { p2OwesP1: round2(p2OwesP1), p1Paid: round2(p1Paid), p2Paid: round2(p2Paid) };
     }
 
     function daysUntil(dateStr) {
@@ -664,20 +694,36 @@
       return '';
     }
 
+    // Advance a due date, clamping to month-end and preserving the anchor day
+    // (Jan 31 -> Feb 28 -> Mar 31) when anchorDay is stored on the bill.
+    function advanceDate(dateStr, frequency, anchorDay) {
+      const d = new Date(dateStr + 'T12:00:00');
+      if (frequency === 'biweekly') { d.setDate(d.getDate() + 14); return todayStr(d); }
+      const anchor = anchorDay || d.getDate();
+      // Compute the target year/month first so Jan 31 + 1 month lands in
+      // February (clamped), not March.
+      let y = d.getFullYear(), m = d.getMonth();
+      if (frequency === 'yearly') y += 1;
+      else { m += 1; if (m > 11) { m = 0; y += 1; } }
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      return todayStr(new Date(y, m, Math.min(anchor, lastDay), 12));
+    }
+
     function renderAll() {
       const { p2OwesP1, p1Paid, p2Paid } = calcBalance();
       const abs = Math.abs(p2OwesP1);
       if (abs < 0.01) {
         $('balance-headline').textContent = "All settled up!";
-        $('balance-subtext').textContent = state.expenses.length ? "Neither of you owes anything right now." : "Add your first shared expense to start tracking.";
+        $('balance-subtext').textContent = state.expenses.some(e => !isTemplate(e)) ? "Neither of you owes anything right now." : "Add your first shared expense to start tracking.";
         $('btn-settle-up').classList.add('hidden');
       } else {
         $('balance-headline').textContent = p2OwesP1 > 0 ? `${state.p2} owes ${state.p1} ${fmt(abs)}` : `${state.p1} owes ${state.p2} ${fmt(abs)}`;
-        $('balance-subtext').textContent = `Based on ${state.expenses.length} shared transaction${state.expenses.length === 1 ? '' : 's'}.`;
+        const nTx = state.expenses.filter(e => !isTemplate(e)).length;
+        $('balance-subtext').textContent = `Based on ${nTx} shared transaction${nTx === 1 ? '' : 's'}.`;
         $('btn-settle-up').classList.remove('hidden');
       }
       const cm = todayStr().slice(0, 7);
-      $('stat-month').textContent = fmt(state.expenses.filter(e => !e.isSettlement && (e.date || '').startsWith(cm)).reduce((s, e) => s + (Number(e.amount) || 0), 0));
+      $('stat-month').textContent = fmt(state.expenses.filter(e => !e.isSettlement && !isTemplate(e) && (e.date || '').startsWith(cm)).reduce((s, e) => s + (Number(e.amount) || 0), 0));
       const recurringBills = state.expenses.filter(e => e.recurring).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
       $('stat-upcoming').textContent = recurringBills.length;
       $('stat-p1-paid').textContent = fmt(p1Paid);
@@ -690,33 +736,34 @@
         <div class="px-5 py-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-2"><p class="font-semibold text-sm truncate">${esc(b.title)}</p>${billBadge(b.date)}</div>
-            <p class="text-[11px] text-slate-400">Due ${b.date}</p>
+            <p class="text-[11px] text-slate-400">Due ${esc(b.date)}</p>
           </div>
           <p class="font-bold text-sm shrink-0">${fmt(b.amount)}</p>
         </div>
       `).join('');
 
-      const recent = state.expenses.slice(0, 5);
+      const recent = state.expenses.filter(e => !isTemplate(e)).slice(0, 5);
       $('recent-list').innerHTML = recent.length ? recent.map(rowHTML).join('') : `<div class="p-8 text-center text-sm text-slate-400">No expenses yet. Tap <strong>+ Add Expense</strong> to get started!</div>`;
       bindRows($('recent-list'));
-      renderExpensesList();
-      renderBills();
-      if (state.activeTab === 'reports') renderCharts();
-      if (window.lucide) lucide.createIcons();
+      refreshIcons($('recent-list'));
+      // Only render the visible tab; others render on switch.
+      if (state.activeTab === 'expenses') renderExpensesList();
+      else if (state.activeTab === 'bills') renderBills();
+      else if (state.activeTab === 'reports') renderCharts();
     }
 
     function rowHTML(e) {
       const payerName = e.payer === 'p1' ? state.p1 : state.p2;
-      const splitBadge = e.splitMode === 'amt' && e.p1Amount != null ? `${state.p1} ${fmt(e.p1Amount)} / ${state.p2} ${fmt(e.amount - e.p1Amount)}` : `${e.p1Percent ?? 50}/${100 - (e.p1Percent ?? 50)}`;
-      return `<div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition cursor-pointer exp-row" data-id="${e.id}">
+      const splitBadge = e.splitMode === 'amt' && e.p1Amount != null ? `${esc(state.p1)} ${fmt(e.p1Amount)} / ${esc(state.p2)} ${fmt(round2(e.amount - e.p1Amount))}` : `${esc(e.p1Percent ?? 50)}/${esc(100 - (e.p1Percent ?? 50))}`;
+      return `<div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition cursor-pointer exp-row" data-id="${esc(e.id)}">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <p class="font-semibold text-sm truncate">${esc(e.title)}</p>
             ${e.recurring ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300">Recurring</span>` : ''}
             ${e.isSettlement ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Settlement</span>` : ''}
-            ${e.hasReceipt ? `<button type="button" data-receipt-id="${e.id}" class="btn-view-receipt text-slate-400 hover:text-brand-600"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i></button>` : ''}
+            ${e.hasReceipt ? `<button type="button" data-receipt-id="${esc(e.id)}" aria-label="View receipt" class="btn-view-receipt p-2 -m-1 text-slate-400 hover:text-brand-600"><i data-lucide="paperclip" class="w-4 h-4"></i></button>` : ''}
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${e.date} · ${payerName} paid${e.source ? ` · ${esc(e.source)}` : ''} · ${splitBadge}</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${esc(e.date)} · ${esc(payerName)} paid${e.source ? ` · ${esc(e.source)}` : ''} · ${splitBadge}</p>
           ${e.notes ? `<p class="text-[11px] text-slate-400 italic truncate mt-0.5">${esc(e.notes)}</p>` : ''}
         </div>
         <div class="text-right shrink-0">
@@ -745,7 +792,7 @@
       const payer = $('filter-payer').value;
       const mon = $('filter-month').value;
       const hideSettle = $('filter-hide-settlements').checked;
-      return state.expenses.filter(e =>
+      return state.expenses.filter(e => !isTemplate(e) &&
         (cat === 'all' || e.category === cat) &&
         (payer === 'all' || e.payer === payer) &&
         (mon === 'all' || (e.date || '').startsWith(mon)) &&
@@ -758,9 +805,14 @@
       const list = getFilteredExpenses();
       const total = list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
       $('filtered-total').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · ${fmt(total)}`;
-      $('expenses-list').innerHTML = list.length ? list.map(rowHTML).join('') : `<div class="p-8 text-center text-sm text-slate-400">No matching expenses found.</div>`;
+      const shown = list.slice(0, state.expensesShown);
+      $('expenses-list').innerHTML = shown.length ? shown.map(rowHTML).join('') : `<div class="p-8 text-center text-sm text-slate-400">No matching expenses found.</div>`;
+      $('expenses-more').classList.toggle('hidden', list.length <= shown.length);
+      if (list.length > shown.length) $('btn-show-more').textContent = `Show more (${list.length - shown.length} remaining)`;
       bindRows($('expenses-list'));
+      refreshIcons($('expenses-list'));
     }
+    $('btn-show-more').onclick = () => { state.expensesShown += 100; renderExpensesList(); };
 
     function renderBills() {
       const bills = state.expenses.filter(e => e.recurring).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
@@ -768,36 +820,68 @@
         <div class="flex items-start justify-between gap-2">
           <div>
             <div class="flex items-center gap-2 flex-wrap"><h4 class="font-bold text-sm">${esc(b.title)}</h4>${billBadge(b.date)}</div>
-            <p class="text-xs text-slate-500 mt-0.5">Due: <strong>${b.date}</strong> · ${b.frequency || 'monthly'}</p>
+            <p class="text-xs text-slate-500 mt-0.5">Due: <strong>${esc(b.date)}</strong> · ${esc(b.frequency || 'monthly')}</p>
             ${b.source ? `<p class="text-[11px] text-slate-400 mt-0.5">${esc(b.source)}</p>` : ''}
           </div>
           <p class="font-bold text-base">${fmt(b.amount)}</p>
         </div>
         <div class="flex items-center gap-2">
-          <button data-bill-edit="${b.id}" class="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Edit</button>
-          <button data-bill-pay="${b.id}" class="flex-1 py-2 rounded-xl bg-brand-700 text-white text-xs font-semibold">Mark Paid & Advance</button>
+          <button data-bill-edit="${esc(b.id)}" class="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Edit</button>
+          <button data-bill-pay="${esc(b.id)}" class="flex-1 py-2 rounded-xl bg-brand-700 text-white text-xs font-semibold">Mark Paid & Advance</button>
         </div>
       </div>`).join('') : `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200 dark:border-slate-800">No recurring bills yet.</div>`;
       $('bills-list').querySelectorAll('[data-bill-edit]').forEach(b => b.onclick = () => openModal(b.dataset.billEdit));
-      $('bills-list').querySelectorAll('[data-bill-pay]').forEach(b => b.onclick = async () => {
+      $('bills-list').querySelectorAll('[data-bill-pay]').forEach(b => b.onclick = () => withBusy(b, async () => {
         const bill = state.expenses.find(x => x.id === b.dataset.billPay);
         if (!bill) return;
-        const d = new Date(bill.date + 'T12:00:00');
-        if (bill.frequency === 'biweekly') d.setDate(d.getDate() + 14);
-        else if (bill.frequency === 'yearly') d.setFullYear(d.getFullYear() + 1);
-        else d.setMonth(d.getMonth() + 1);
-        const copyId = 'exp_' + Date.now();
-        await setDoc(doc(db, 'expenses', copyId), { ...bill, id: copyId, recurring: false, date: todayStr() });
-        await setDoc(doc(db, 'expenses', bill.id), { ...bill, date: d.toISOString().split('T')[0] });
-      });
+        const anchorDay = bill.anchorDay || Number((bill.date || '').slice(8, 10)) || undefined;
+        const nextDate = advanceDate(bill.date, bill.frequency || 'monthly', anchorDay);
+        const copyId = newId('exp_');
+        const { id: _drop, ...billData } = bill;
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'expenses', copyId), { ...billData, recurring: false, hasReceipt: false, date: todayStr(), amount: round2(bill.amount), p1Amount: round2(bill.p1Amount ?? bill.amount * ((bill.p1Percent ?? 50) / 100)), ...audit(null) });
+        batch.set(doc(db, 'expenses', bill.id), { ...billData, date: nextDate, anchorDay, ...audit(bill) });
+        await batch.commit();
+        toast(`Paid. Next due ${nextDate}.`);
+      }));
     }
 
-    function renderCharts() {
+    function ensureChartLib() {
+      if (window.Chart) return Promise.resolve();
+      if (!state.chartLibPromise) {
+        state.chartLibPromise = new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
+          sc.onload = resolve; sc.onerror = reject;
+          document.head.appendChild(sc);
+        });
+      }
+      return state.chartLibPromise;
+    }
+
+    function upsertChart(key, canvasId, config) {
+      const existing = state.charts[key];
+      if (existing) {
+        existing.data = config.data;
+        existing.options = config.options;
+        existing.update();
+      } else {
+        state.charts[key] = new Chart($(canvasId), config);
+      }
+    }
+
+    async function renderCharts() {
+      renderBudgets();
+      if (!state.chartsDirty && state.charts.cat) return;
+      try { await ensureChartLib(); }
+      catch (e) { toast('Could not load charts (offline?).'); return; }
+      if (state.activeTab !== 'reports') return;
+      state.chartsDirty = false;
       const tc = document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#334155';
       const byCat = {}, bySrc = {}, byMonP1 = {}, byMonP2 = {};
       const allMonths = new Set();
       for (const e of state.expenses) {
-        if (e.isSettlement) continue;
+        if (e.isSettlement || isTemplate(e)) continue;
         const a = Number(e.amount) || 0;
         byCat[e.category || 'Other'] = (byCat[e.category || 'Other'] || 0) + a;
         bySrc[e.source || 'Unspecified'] = (bySrc[e.source || 'Unspecified'] || 0) + a;
@@ -807,12 +891,11 @@
         else byMonP2[m] = (byMonP2[m] || 0) + a;
       }
       const pal = ['#0f766e', '#14b8a6', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#ef4444', '#64748b'];
-      ['cat', 'src', 'mon'].forEach(k => { if (state.charts[k]) state.charts[k].destroy(); });
-      state.charts.cat = new Chart($('chart-category'), { type: 'doughnut', data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: pal, borderWidth: 0 }] }, options: { plugins: { legend: { position: 'bottom', labels: { color: tc, boxWidth: 12 } } } } });
-      state.charts.src = new Chart($('chart-source'), { type: 'doughnut', data: { labels: Object.keys(bySrc), datasets: [{ data: Object.values(bySrc), backgroundColor: pal.slice().reverse(), borderWidth: 0 }] }, options: { plugins: { legend: { position: 'bottom', labels: { color: tc, boxWidth: 12 } } } } });
-
+      const doughnutOpts = { plugins: { legend: { position: 'bottom', labels: { color: tc, boxWidth: 12 } } } };
+      upsertChart('cat', 'chart-category', { type: 'doughnut', data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: pal, borderWidth: 0 }] }, options: doughnutOpts });
+      upsertChart('src', 'chart-source', { type: 'doughnut', data: { labels: Object.keys(bySrc), datasets: [{ data: Object.values(bySrc), backgroundColor: pal.slice().reverse(), borderWidth: 0 }] }, options: doughnutOpts });
       const ms = [...allMonths].sort();
-      state.charts.mon = new Chart($('chart-monthly'), {
+      upsertChart('mon', 'chart-monthly', {
         type: 'bar',
         data: {
           labels: ms,
@@ -830,12 +913,13 @@
           }
         }
       });
+    }
 
-      // Render monthly budget progress bars
+    function renderBudgets() {
       const cm = todayStr().slice(0, 7);
       const monthByCat = {};
       for (const e of state.expenses) {
-        if (e.isSettlement || !(e.date || '').startsWith(cm)) continue;
+        if (e.isSettlement || isTemplate(e) || !(e.date || '').startsWith(cm)) continue;
         monthByCat[e.category || 'Other'] = (monthByCat[e.category || 'Other'] || 0) + (Number(e.amount) || 0);
       }
       const activeBudgets = CATEGORIES.filter(c => Number(state.budgets[c]) > 0);
@@ -846,7 +930,7 @@
         const over = spent > target;
         return `<div>
           <div class="flex justify-between text-xs font-semibold mb-1">
-            <span>${c}</span>
+            <span>${esc(c)}</span>
             <span class="${over ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'}">${fmt(spent)} / ${fmt(target)}</span>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -898,10 +982,11 @@
       r.onload = ev => {
         const img = new Image();
         img.onload = () => {
-          const s = Math.min(1, 1100 / img.width), c = document.createElement('canvas');
+          const s = Math.min(1, 1000 / img.width), c = document.createElement('canvas');
           c.width = img.width * s; c.height = img.height * s;
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          state.pendingReceipt = c.toDataURL('image/jpeg', 0.72);
+          state.pendingReceipt = c.toDataURL('image/jpeg', 0.7);
+          if (state.pendingReceipt.length > 900000) toast('Receipt photo is large; it may be too big to save. Try a closer crop.');
           state.receiptRemoved = false;
           $('receipt-thumb').src = state.pendingReceipt;
           $('receipt-preview-wrap').classList.remove('hidden');
@@ -950,6 +1035,7 @@
         setSplitMode('pct');
       }
       $('expense-modal').classList.remove('hidden'); updateSplitPreviews();
+      setTimeout(() => $('exp-title').focus(), 50);
     }
 
     $('btn-duplicate-exp').onclick = () => {
@@ -961,40 +1047,51 @@
     $('btn-close-modal').onclick = $('btn-cancel-modal').onclick = () => $('expense-modal').classList.add('hidden');
     $('btn-add-desktop').onclick = $('btn-add-mobile').onclick = () => openModal();
 
-    $('expense-form').onsubmit = async ev => {
+    $('expense-form').onsubmit = ev => {
       ev.preventDefault();
-      const total = Number($('exp-amount').value);
-      let p1Percent = Number($('exp-split-range').value), p1Amount = total * (p1Percent / 100);
-      if (state.splitMode === 'amt') {
-        const a1 = Number($('exp-p1-amt').value) || 0, a2 = Number($('exp-p2-amt').value) || 0;
-        if (Math.abs((a1 + a2) - total) >= 0.01) { alert(`Shares must add up to ${fmt(total)}.`); return; }
-        p1Amount = a1; p1Percent = total > 0 ? Math.round((a1 / total) * 1000) / 10 : 50;
-      }
-      const existingId = $('exp-id').value, existing = existingId ? state.expenses.find(x => x.id === existingId) : null;
-      const id = existingId || 'exp_' + Date.now();
-      let hasReceipt = existing?.hasReceipt || false;
-      if (state.pendingReceipt) { await setDoc(doc(db, 'receipts', id), { dataUrl: state.pendingReceipt, updatedAt: todayStr() }); hasReceipt = true; }
-      else if (state.receiptRemoved && hasReceipt) { await deleteDoc(doc(db, 'receipts', id)); hasReceipt = false; }
-      await setDoc(doc(db, 'expenses', id), {
-        title: $('exp-title').value.trim(),
-        amount: total,
-        category: $('exp-category').value,
-        date: $('exp-date').value,
-        payer: $('exp-payer').value,
-        source: $('exp-source').value.trim(),
-        notes: $('exp-notes').value.trim(),
-        splitMode: state.splitMode,
-        p1Percent,
-        p1Amount,
-        recurring: $('exp-recurring').checked,
-        frequency: $('exp-frequency').value,
-        hasReceipt
+      withBusy($('btn-save-exp'), async () => {
+        const total = round2($('exp-amount').value);
+        if (!(total > 0)) { toast('Enter an amount greater than zero.'); return; }
+        if (!$('exp-title').value.trim() || !$('exp-date').value) { toast('Description and date are required.'); return; }
+        let p1Percent = Number($('exp-split-range').value), p1Amount = round2(total * (p1Percent / 100));
+        if (state.splitMode === 'amt') {
+          const a1 = round2($('exp-p1-amt').value), a2 = round2($('exp-p2-amt').value);
+          if (Math.abs(round2(a1 + a2) - total) >= 0.01) { toast(`Shares must add up to ${fmt(total)}.`); return; }
+          p1Amount = a1; p1Percent = total > 0 ? Math.round((a1 / total) * 1000) / 10 : 50;
+        }
+        const existingId = $('exp-id').value, existing = existingId ? state.expenses.find(x => x.id === existingId) : null;
+        const id = existingId || newId('exp_');
+        let hasReceipt = existing?.hasReceipt || false;
+        if (state.pendingReceipt) {
+          if (state.pendingReceipt.length > 980000) { toast('Receipt photo is too large to save. Remove it or use a smaller photo.'); return; }
+          await setDoc(doc(db, 'receipts', id), { dataUrl: state.pendingReceipt, updatedAt: todayStr(), ...audit(existing) });
+          hasReceipt = true;
+        } else if (state.receiptRemoved && hasReceipt) { await deleteDoc(doc(db, 'receipts', id)); hasReceipt = false; }
+        const recurring = $('exp-recurring').checked;
+        await setDoc(doc(db, 'expenses', id), {
+          title: $('exp-title').value.trim(),
+          amount: total,
+          category: $('exp-category').value,
+          date: $('exp-date').value,
+          payer: $('exp-payer').value,
+          source: $('exp-source').value.trim(),
+          notes: $('exp-notes').value.trim(),
+          splitMode: state.splitMode,
+          p1Percent,
+          p1Amount,
+          recurring,
+          frequency: $('exp-frequency').value,
+          ...(recurring ? { anchorDay: Number($('exp-date').value.slice(8, 10)) || undefined } : {}),
+          ...(existing?.isSettlement ? { isSettlement: true } : {}),
+          hasReceipt,
+          ...audit(existing)
+        });
+        $('expense-modal').classList.add('hidden');
       });
-      $('expense-modal').classList.add('hidden');
     };
 
     // Soft-delete with 5-second Undo toast
-    $('btn-delete-exp').onclick = async () => {
+    $('btn-delete-exp').onclick = () => withBusy($('btn-delete-exp'), async () => {
       const id = $('exp-id').value;
       const target = state.expenses.find(x => x.id === id);
       if (!id || !target) return;
@@ -1010,9 +1107,9 @@
       $('undo-toast').classList.remove('hidden');
       clearTimeout(state.undoTimer);
       state.undoTimer = setTimeout(() => { $('undo-toast').classList.add('hidden'); state.lastDeleted = null; }, 5000);
-    };
+    });
 
-    $('btn-undo-delete').onclick = async () => {
+    $('btn-undo-delete').onclick = () => withBusy($('btn-undo-delete'), async () => {
       if (!state.lastDeleted) return;
       clearTimeout(state.undoTimer);
       const { data, receiptData } = state.lastDeleted;
@@ -1022,19 +1119,20 @@
       if (receiptData) await setDoc(doc(db, 'receipts', id), receiptData);
       $('undo-toast').classList.add('hidden');
       state.lastDeleted = null;
-    };
+    });
 
-    $('btn-settle-up').onclick = async () => {
+    $('btn-settle-up').onclick = () => withBusy($('btn-settle-up'), async () => {
       const { p2OwesP1 } = calcBalance(), abs = Math.abs(p2OwesP1); if (abs < 0.01) return;
       const debtor = p2OwesP1 > 0 ? 'p2' : 'p1';
       if (!confirm(`Record a ${fmt(abs)} settlement from ${debtor === 'p1' ? state.p1 : state.p2}?`)) return;
-      const id = 'settle_' + Date.now();
+      const id = newId('settle_');
       await setDoc(doc(db, 'expenses', id), {
         title: 'Settlement Payment', amount: Number(abs.toFixed(2)), category: 'Other', date: todayStr(), payer: debtor,
         source: 'E-Transfer', splitMode: 'pct', p1Percent: debtor === 'p1' ? 0 : 100, p1Amount: debtor === 'p1' ? 0 : Number(abs.toFixed(2)),
-        recurring: false, isSettlement: true, hasReceipt: false
+        recurring: false, isSettlement: true, hasReceipt: false, ...audit(null)
       });
-    };
+      toast('Settlement recorded.');
+    });
 
     function switchTab(tab) {
       state.activeTab = tab;
@@ -1043,17 +1141,22 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.className = `tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition ${b.dataset.tab === tab ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-400 shadow-sm border border-slate-200 dark:border-slate-800' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`);
       document.querySelectorAll('.mob-tab-btn').forEach(b => b.className = `mob-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium ${b.dataset.tab === tab ? 'text-brand-700 dark:text-brand-400' : 'text-slate-400'}`);
       if (tab === 'reports') renderCharts();
+      else if (tab === 'expenses') renderExpensesList();
+      else if (tab === 'bills') renderBills();
+      else renderAll();
     }
 
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
     document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => switchTab(b.dataset.goto));
-    $('filter-search').oninput = $('filter-category').onchange = $('filter-payer').onchange = $('filter-month').onchange = $('filter-hide-settlements').onchange = renderExpensesList;
+    let searchTimer;
+    $('filter-search').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.expensesShown = 100; renderExpensesList(); }, 150); };
+    $('filter-category').onchange = $('filter-payer').onchange = $('filter-month').onchange = $('filter-hide-settlements').onchange = () => { state.expensesShown = 100; renderExpensesList(); };
     $('btn-close-receipt').onclick = () => $('receipt-modal').classList.add('hidden');
     $('receipt-modal').onclick = e => { if (e.target.id === 'receipt-modal') $('receipt-modal').classList.add('hidden'); };
-    $('btn-settings').onclick = $('btn-open-budgets').onclick = () => $('settings-modal').classList.remove('hidden');
+    $('btn-settings').onclick = $('btn-open-budgets').onclick = () => { $('settings-modal').classList.remove('hidden'); setTimeout(() => $('set-p1').focus(), 50); };
     $('btn-close-settings').onclick = () => $('settings-modal').classList.add('hidden');
 
-    $('btn-save-settings').onclick = async () => {
+    $('btn-save-settings').onclick = () => withBusy($('btn-save-settings'), async () => {
       state.p1 = $('set-p1').value.trim() || 'Partner 1';
       state.p2 = $('set-p2').value.trim() || 'Partner 2';
       state.defaultSplit = Math.max(0, Math.min(100, Number($('set-default-split').value) || 50));
@@ -1063,66 +1166,93 @@
         if (v > 0) newBudgets[inp.dataset.budgetCat] = v;
       });
       state.budgets = newBudgets;
-      await setDoc(doc(db, 'meta', 'settings'), { p1: state.p1, p2: state.p2, defaultSplit: state.defaultSplit, budgets: state.budgets });
+      await setDoc(doc(db, 'meta', 'settings'), { p1: state.p1, p2: state.p2, defaultSplit: state.defaultSplit, budgets: state.budgets, ...audit(null) });
       syncPartnerSelects();
+      state.chartsDirty = true;
       renderAll();
       $('settings-modal').classList.add('hidden');
-    };
+      toast('Settings saved.');
+    });
 
     $('btn-install-help').onclick = () => $('install-modal').classList.remove('hidden');
     $('btn-close-install').onclick = () => $('install-modal').classList.add('hidden');
+
+    // Guard against spreadsheet formula injection and quote every text field.
+    const csvCell = v => {
+      let t = String(v ?? '');
+      if (/^\s*[=+\-@\t\r]/.test(t)) t = "'" + t;
+      return `"${t.replace(/"/g, '""')}"`;
+    };
 
     $('btn-export-csv').onclick = () => {
       const list = getFilteredExpenses();
       const monLabel = $('filter-month').value;
       const h = ['Date', 'Title', 'Amount (CAD)', 'Category', 'Paid By', 'Funding Source', 'Split Mode', `${state.p1} Share (CAD)`, 'Recurring', 'Notes'];
       const r = list.map(e => [
-        e.date, `"${(e.title || '').replace(/"/g, '""')}"`, e.amount, e.category,
-        e.payer === 'p1' ? state.p1 : state.p2, `"${(e.source || '').replace(/"/g, '""')}"`,
-        e.splitMode || 'pct', Number(e.p1Amount ?? (e.amount * (e.p1Percent ?? 50) / 100)).toFixed(2),
-        e.recurring ? 'Yes' : 'No', `"${(e.notes || '').replace(/"/g, '""')}"`
+        csvCell(e.date), csvCell(e.title), round2(e.amount).toFixed(2), csvCell(e.category),
+        csvCell(e.payer === 'p1' ? state.p1 : state.p2), csvCell(e.source || ''),
+        csvCell(e.splitMode || 'pct'), round2(e.p1Amount ?? (e.amount * (e.p1Percent ?? 50) / 100)).toFixed(2),
+        e.recurring ? 'Yes' : 'No', csvCell(e.notes || '')
       ].join(','));
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([[h.join(','), ...r].join('\n')], { type: 'text/csv' }));
+      a.href = URL.createObjectURL(new Blob([[h.map(csvCell).join(','), ...r].join('\n')], { type: 'text/csv' }));
       a.download = `splitmate-${monLabel}.csv`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
 
-    $('btn-export-json').onclick = () => {
+    $('btn-export-json').onclick = () => withBusy($('btn-export-json'), async () => {
+      // Include receipt photos so a restore is complete.
+      const receipts = [];
+      for (const e of state.expenses.filter(x => x.hasReceipt)) {
+        const snap = await getDoc(doc(db, 'receipts', e.id));
+        if (snap.exists()) receipts.push({ id: e.id, ...snap.data() });
+      }
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ p1: state.p1, p2: state.p2, defaultSplit: state.defaultSplit, budgets: state.budgets, expenses: state.expenses }, null, 2)], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ p1: state.p1, p2: state.p2, defaultSplit: state.defaultSplit, budgets: state.budgets, expenses: state.expenses, receipts }, null, 2)], { type: 'application/json' }));
       a.download = 'splitmate-backup.json';
       a.click();
-    };
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast(`Backup exported (${state.expenses.length} expenses, ${receipts.length} receipts).`);
+    });
 
     $('input-restore-json').onchange = e => {
       const f = e.target.files?.[0]; if (!f) return;
       const reader = new FileReader();
-      reader.onload = async ev => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          if (!Array.isArray(parsed.expenses)) throw new Error('Invalid backup format.');
-          if (!confirm(`Restore ${parsed.expenses.length} expenses from this backup? Existing items with the same ID will be updated.`)) return;
-          if (parsed.p1 || parsed.p2) {
-            await setDoc(doc(db, 'meta', 'settings'), {
-              p1: parsed.p1 || state.p1,
-              p2: parsed.p2 || state.p2,
-              defaultSplit: parsed.defaultSplit ?? state.defaultSplit,
-              budgets: parsed.budgets || state.budgets
-            });
-          }
-          for (const item of parsed.expenses) {
-            const id = item.id || 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-            const clean = { ...item }; delete clean.id;
-            await setDoc(doc(db, 'expenses', id), clean);
-          }
-          alert('Backup restored successfully!');
-          $('settings-modal').classList.add('hidden');
-        } catch (err) {
-          alert('Could not restore backup: ' + err.message);
+      reader.onload = ev => withBusy(null, async () => {
+        const parsed = JSON.parse(ev.target.result);
+        if (!Array.isArray(parsed.expenses)) throw new Error('Invalid backup format.');
+        const receipts = Array.isArray(parsed.receipts) ? parsed.receipts : [];
+        if (!confirm(`Restore ${parsed.expenses.length} expenses and ${receipts.length} receipts from this backup? Existing items with the same ID will be updated.`)) return;
+        const writes = [];
+        if (parsed.p1 || parsed.p2) {
+          writes.push(['meta', 'settings', {
+            p1: parsed.p1 || state.p1,
+            p2: parsed.p2 || state.p2,
+            defaultSplit: parsed.defaultSplit ?? state.defaultSplit,
+            budgets: parsed.budgets || state.budgets,
+            ...audit(null)
+          }]);
         }
-        e.target.value = '';
-      };
+        for (const item of parsed.expenses) {
+          const id = item.id || newId('exp_');
+          const clean = { ...item }; delete clean.id;
+          writes.push(['expenses', id, clean]);
+        }
+        for (const item of receipts) {
+          if (!item.id || !item.dataUrl) continue;
+          const clean = { ...item }; delete clean.id;
+          writes.push(['receipts', item.id, clean]);
+        }
+        // Batched writes, chunked under Firestore's 500-write batch limit.
+        for (let i = 0; i < writes.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const [col, id, data] of writes.slice(i, i + 400)) batch.set(doc(db, col, id), data);
+          await batch.commit();
+        }
+        toast('Backup restored successfully.');
+        $('settings-modal').classList.add('hidden');
+      }).finally(() => { e.target.value = ''; });
       reader.readAsText(f);
     };
 
@@ -1136,11 +1266,24 @@
       }[m]));
     }
 
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      for (const id of ['receipt-modal', 'expense-modal', 'settings-modal', 'install-modal']) {
+        if (!$(id).classList.contains('hidden')) { $(id).classList.add('hidden'); break; }
+      }
+    });
+
     switchTab('dashboard');
-    if (window.lucide) lucide.createIcons();
+    refreshIcons();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker registration failed', err));
+      });
+    }
   </script>
   <script>
-    window.addEventListener('error', e => { const b = document.getElementById('auth-error'); if (b) { b.classList.remove('hidden'); b.textContent = 'Error: ' + e.message + (e.lineno ? ' (Line ' + e.lineno + ')' : ''); } });
+    window.addEventListener('error', e => { const b = document.getElementById('auth-error'); if (b && !document.getElementById('auth-screen').classList.contains('hidden')) { b.classList.remove('hidden'); b.textContent = 'Error: ' + e.message + (e.lineno ? ' (Line ' + e.lineno + ')' : ''); } });
     window.addEventListener('unhandledrejection', e => { const b = document.getElementById('auth-error'); if (b) { b.classList.remove('hidden'); b.textContent = 'Error: ' + (e.reason?.message || e.reason); } });
   </script>
 </body>

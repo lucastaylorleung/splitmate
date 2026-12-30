@@ -1,0 +1,35 @@
+rules_version = '2';
+
+// SplitMate: only the two partners may read or write app data.
+// Deploy by pasting this into Firebase Console -> Firestore Database -> Rules
+// (or `firebase deploy --only firestore:rules`). The email allowlist in
+// index.html is only a UI gate; these rules are the actual lock.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isPartner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'lucket.1030@gmail.com',
+          'calen995@gmail.com'
+        ];
+    }
+
+    match /expenses/{docId} {
+      allow read, write: if isPartner();
+    }
+
+    match /receipts/{docId} {
+      allow read, write: if isPartner();
+    }
+
+    match /meta/{docId} {
+      allow read, write: if isPartner();
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
