@@ -62,6 +62,11 @@
     );
   </script>
 
+  <!-- OFFLINE BANNER -->
+  <div id="offline-banner" class="hidden fixed top-0 inset-x-0 z-50 bg-amber-500 text-slate-950 text-center text-xs font-bold py-1.5 px-4 shadow-md">
+    You are offline — changes will sync automatically when you reconnect.
+  </div>
+
   <!-- AUTH / LOGIN GATE -->
   <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-8 text-center">
@@ -161,6 +166,15 @@
           </div>
         </div>
 
+        <!-- Due Soon Bills Preview -->
+        <div id="dash-bills-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-bold text-sm">Upcoming / Due Soon Bills</h3>
+            <button data-goto="bills" class="text-xs font-semibold text-brand-700 dark:text-brand-500 hover:underline">Manage</button>
+          </div>
+          <div id="dash-bills-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+        </div>
+
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
             <h3 class="font-bold text-sm">Recent Expenses</h3>
@@ -172,17 +186,29 @@
 
       <!-- EXPENSES -->
       <section id="view-expenses" class="tab-view hidden space-y-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-2.5">
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="filter-search" type="text" placeholder="Search description or funding source..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="filter-search" type="text" placeholder="Search description, notes, or source..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <select id="filter-month" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">All Time</option>
+            </select>
+            <select id="filter-category" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">All Categories</option>
+            </select>
+            <select id="filter-payer" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">All Payers</option>
+            </select>
           </div>
-          <select id="filter-category" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-            <option value="all">All Categories</option>
-          </select>
-          <select id="filter-payer" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-            <option value="all">All Payers</option>
-          </select>
+          <div class="flex items-center justify-between px-1">
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
+              <input id="filter-hide-settlements" type="checkbox" class="rounded accent-brand-700 w-3.5 h-3.5" />
+              Hide settlement payments
+            </label>
+            <span id="filtered-total" class="text-xs font-bold text-slate-600 dark:text-slate-300"></span>
+          </div>
         </div>
 
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
@@ -194,7 +220,7 @@
       <section id="view-bills" class="tab-view hidden space-y-4">
         <div>
           <h2 class="font-bold text-lg">Recurring Bills</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Track due dates and mark paid to auto-advance to next month.</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Track due dates and mark paid to auto-advance to next cycle.</p>
         </div>
         <div id="bills-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
@@ -211,9 +237,22 @@
             <div class="h-64 flex items-center justify-center"><canvas id="chart-source"></canvas></div>
           </div>
         </div>
+
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h3 class="font-bold text-sm mb-4">Monthly Trend (CAD)</h3>
+          <h3 class="font-bold text-sm mb-4">Monthly Trend by Partner (CAD)</h3>
           <div class="h-64"><canvas id="chart-monthly"></canvas></div>
+        </div>
+
+        <!-- Monthly Category Budgets -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-sm">Monthly Category Budgets</h3>
+              <p class="text-[11px] text-slate-400">Progress for the current calendar month (configure targets in Settings).</p>
+            </div>
+            <button id="btn-open-budgets" class="text-xs font-semibold text-brand-700 dark:text-brand-400 hover:underline">Edit Targets</button>
+          </div>
+          <div id="budgets-progress" class="space-y-3"></div>
         </div>
       </section>
 
@@ -238,6 +277,12 @@
       <i data-lucide="pie-chart" class="w-5 h-5"></i><span>Reports</span>
     </button>
   </nav>
+
+  <!-- UNDO DELETE TOAST -->
+  <div id="undo-toast" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-4 text-xs font-semibold">
+    <span id="undo-toast-text">Expense deleted</span>
+    <button id="btn-undo-delete" class="text-brand-400 hover:text-brand-300 font-bold uppercase tracking-wider">Undo</button>
+  </div>
 
   <!-- ADD / EDIT EXPENSE MODAL -->
   <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -286,6 +331,11 @@
               <option value="Cash / E-Transfer" />
             </datalist>
           </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Notes (Optional)</label>
+            <textarea id="exp-notes" rows="2" placeholder="Any extra context (e.g. includes birthday gift)..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          </div>
         </div>
 
         <!-- Split Mode Toggle -->
@@ -331,7 +381,7 @@
         <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
           <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
             <input id="exp-recurring" type="checkbox" class="rounded accent-brand-700 w-4 h-4" />
-            Recurring monthly bill
+            Recurring bill
           </label>
           <select id="exp-frequency" class="hidden px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
             <option value="monthly">Monthly</option>
@@ -355,8 +405,11 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" id="btn-delete-exp" class="hidden px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-sm font-semibold">Delete</button>
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <div class="flex items-center gap-1">
+            <button type="button" id="btn-delete-exp" class="hidden px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-sm font-semibold">Delete</button>
+            <button type="button" id="btn-duplicate-exp" class="hidden px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold">Duplicate</button>
+          </div>
           <div class="flex items-center gap-2 ml-auto">
             <button type="button" id="btn-cancel-modal" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancel</button>
             <button type="submit" id="btn-save-exp" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Save Expense</button>
@@ -368,37 +421,61 @@
 
   <!-- RECEIPT LIGHTBOX -->
   <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="relative max-w-2xl w-full flex flex-col items-center">
-      <button id="btn-close-receipt" class="self-end mb-2 p-2 rounded-full bg-white/10 text-white hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
-      <img id="receipt-full-img" class="max-h-[80vh] rounded-2xl shadow-2xl border border-white/10" />
+    <div class="relative max-w-2xl w-full flex flex-col items-center gap-3">
+      <div class="w-full flex items-center justify-end gap-2">
+        <a id="btn-download-receipt" download="splitmate-receipt.jpg" class="px-3.5 py-1.5 rounded-full bg-white/15 text-white hover:bg-white/25 text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Download
+        </a>
+        <button id="btn-close-receipt" class="p-2 rounded-full bg-white/15 text-white hover:bg-white/25"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <img id="receipt-full-img" class="max-h-[78vh] rounded-2xl shadow-2xl border border-white/10" />
     </div>
   </div>
 
   <!-- SETTINGS MODAL -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-5">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-base">Settings & Backups</h3>
         <button id="btn-close-settings" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 mb-1">Partner 1 Name</label>
-          <input id="set-p1" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Partner 1 Name</label>
+            <input id="set-p1" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Partner 2 Name</label>
+            <input id="set-p2" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 mb-1">Partner 2 Name</label>
-          <input id="set-p2" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Default Split % (Partner 1)</label>
+          <input id="set-default-split" type="number" min="0" max="100" step="1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
         </div>
       </div>
-      <button id="btn-save-names" class="w-full py-2.5 rounded-xl bg-brand-700 text-white text-sm font-semibold hover:bg-brand-800 transition">Save Partner Names</button>
+
       <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Export Data</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-export-csv" class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Download CSV</button>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Monthly Category Budgets (CAD, optional)</p>
+        <div id="settings-budgets" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <button id="btn-save-settings" class="w-full py-2.5 rounded-xl bg-brand-700 text-white text-sm font-semibold hover:bg-brand-800 transition">Save Settings</button>
+
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Export / Restore Data</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btn-export-csv" class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">CSV</button>
           <button id="btn-export-json" class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Backup JSON</button>
+          <label class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 text-center cursor-pointer">
+            Restore JSON
+            <input id="input-restore-json" type="file" accept="application/json" class="hidden" />
+          </label>
         </div>
       </div>
+
       <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <span id="signed-in-email" class="text-xs text-slate-500 truncate max-w-[210px]"></span>
         <button id="btn-sign-out" class="text-xs font-semibold text-rose-600 hover:underline">Sign out</button>
@@ -443,11 +520,34 @@
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, deleteDoc, getDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-    const state = { p1: "Lucas", p2: "Calen", expenses: [], splitMode: "pct", pendingReceipt: null, receiptRemoved: false, activeTab: "dashboard", charts: {} };
+    const state = {
+      p1: "Lucas",
+      p2: "Calen",
+      defaultSplit: 50,
+      budgets: {},
+      expenses: [],
+      splitMode: "pct",
+      pendingReceipt: null,
+      receiptRemoved: false,
+      activeTab: "dashboard",
+      charts: {},
+      lastDeleted: null,
+      undoTimer: null
+    };
+
     const $ = id => document.getElementById(id);
     const fmt = n => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(n) || 0);
     const todayStr = () => new Date().toISOString().split('T')[0];
 
+    // Offline indicator
+    function updateOnlineStatus() {
+      $('offline-banner').classList.toggle('hidden', navigator.onLine);
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+
+    // Theme
     if (localStorage.getItem('splitmate_theme') === 'dark') document.documentElement.classList.add('dark');
     $('btn-theme').onclick = () => {
       document.documentElement.classList.toggle('dark');
@@ -467,7 +567,21 @@
       $('amt-p2-label').textContent = `${state.p2}'s Share (C$)`;
       $('set-p1').value = state.p1;
       $('set-p2').value = state.p2;
+      $('set-default-split').value = state.defaultSplit ?? 50;
+      $('settings-budgets').innerHTML = CATEGORIES.map(c => `
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-500 truncate mb-0.5">${c}</label>
+          <input data-budget-cat="${c}" type="number" min="0" step="10" placeholder="No limit" value="${state.budgets[c] || ''}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+        </div>
+      `).join('');
       updateSplitPreviews();
+    }
+
+    function syncMonthFilterOptions() {
+      const cur = $('filter-month').value || 'all';
+      const months = [...new Set(state.expenses.map(e => (e.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+      $('filter-month').innerHTML = `<option value="all">All Time</option>` + months.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (months.includes(cur) || cur === 'all') $('filter-month').value = cur;
     }
 
     const app = initializeApp(FIREBASE_CONFIG);
@@ -506,10 +620,17 @@
       $('app-shell').classList.remove('hidden');
       $('mobile-nav').classList.remove('hidden');
       const s = await getDoc(doc(db, 'meta', 'settings'));
-      if (s.exists()) { if (s.data().p1) state.p1 = s.data().p1; if (s.data().p2) state.p2 = s.data().p2; }
+      if (s.exists()) {
+        const d = s.data();
+        if (d.p1) state.p1 = d.p1;
+        if (d.p2) state.p2 = d.p2;
+        if (d.defaultSplit != null) state.defaultSplit = Number(d.defaultSplit);
+        if (d.budgets && typeof d.budgets === 'object') state.budgets = d.budgets;
+      }
       syncPartnerSelects();
       unsubExpenses = onSnapshot(query(collection(db, 'expenses'), orderBy('date', 'desc')), snap => {
         state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        syncMonthFilterOptions();
         renderAll();
       }, err => {
         $('sync-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
@@ -529,6 +650,20 @@
       return { p2OwesP1, p1Paid, p2Paid };
     }
 
+    function daysUntil(dateStr) {
+      const today = new Date(todayStr() + 'T12:00:00');
+      const target = new Date(dateStr + 'T12:00:00');
+      return Math.round((target - today) / 86400000);
+    }
+
+    function billBadge(dateStr) {
+      const d = daysUntil(dateStr);
+      if (d < 0) return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">Overdue ${Math.abs(d)}d</span>`;
+      if (d === 0) return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">Due today</span>`;
+      if (d <= 7) return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">Due in ${d}d</span>`;
+      return '';
+    }
+
     function renderAll() {
       const { p2OwesP1, p1Paid, p2Paid } = calcBalance();
       const abs = Math.abs(p2OwesP1);
@@ -543,9 +678,23 @@
       }
       const cm = todayStr().slice(0, 7);
       $('stat-month').textContent = fmt(state.expenses.filter(e => !e.isSettlement && (e.date || '').startsWith(cm)).reduce((s, e) => s + (Number(e.amount) || 0), 0));
-      $('stat-upcoming').textContent = state.expenses.filter(e => e.recurring).length;
+      const recurringBills = state.expenses.filter(e => e.recurring).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      $('stat-upcoming').textContent = recurringBills.length;
       $('stat-p1-paid').textContent = fmt(p1Paid);
       $('stat-p2-paid').textContent = fmt(p2Paid);
+
+      // Dashboard due-soon bills card
+      const dueSoon = recurringBills.filter(b => daysUntil(b.date) <= 7);
+      $('dash-bills-card').classList.toggle('hidden', dueSoon.length === 0);
+      $('dash-bills-list').innerHTML = dueSoon.map(b => `
+        <div class="px-5 py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2"><p class="font-semibold text-sm truncate">${esc(b.title)}</p>${billBadge(b.date)}</div>
+            <p class="text-[11px] text-slate-400">Due ${b.date}</p>
+          </div>
+          <p class="font-bold text-sm shrink-0">${fmt(b.amount)}</p>
+        </div>
+      `).join('');
 
       const recent = state.expenses.slice(0, 5);
       $('recent-list').innerHTML = recent.length ? recent.map(rowHTML).join('') : `<div class="p-8 text-center text-sm text-slate-400">No expenses yet. Tap <strong>+ Add Expense</strong> to get started!</div>`;
@@ -564,9 +713,11 @@
           <div class="flex items-center gap-2">
             <p class="font-semibold text-sm truncate">${esc(e.title)}</p>
             ${e.recurring ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300">Recurring</span>` : ''}
+            ${e.isSettlement ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Settlement</span>` : ''}
             ${e.hasReceipt ? `<button type="button" data-receipt-id="${e.id}" class="btn-view-receipt text-slate-400 hover:text-brand-600"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i></button>` : ''}
           </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${e.date} · ${payerName} paid${e.source ? ` · ${esc(e.source)}` : ''} · ${splitBadge}</p>
+          ${e.notes ? `<p class="text-[11px] text-slate-400 italic truncate mt-0.5">${esc(e.notes)}</p>` : ''}
         </div>
         <div class="text-right shrink-0">
           <p class="font-bold text-sm">${fmt(e.amount)}</p>
@@ -580,25 +731,45 @@
       el.querySelectorAll('.btn-view-receipt').forEach(b => b.onclick = async ev => {
         ev.stopPropagation();
         const s = await getDoc(doc(db, 'receipts', b.dataset.receiptId));
-        if (s.exists() && s.data().dataUrl) { $('receipt-full-img').src = s.data().dataUrl; $('receipt-modal').classList.remove('hidden'); }
+        if (s.exists() && s.data().dataUrl) {
+          $('receipt-full-img').src = s.data().dataUrl;
+          $('btn-download-receipt').href = s.data().dataUrl;
+          $('receipt-modal').classList.remove('hidden');
+        }
       });
     }
 
+    function getFilteredExpenses() {
+      const q = $('filter-search').value.trim().toLowerCase();
+      const cat = $('filter-category').value;
+      const payer = $('filter-payer').value;
+      const mon = $('filter-month').value;
+      const hideSettle = $('filter-hide-settlements').checked;
+      return state.expenses.filter(e =>
+        (cat === 'all' || e.category === cat) &&
+        (payer === 'all' || e.payer === payer) &&
+        (mon === 'all' || (e.date || '').startsWith(mon)) &&
+        (!hideSettle || !e.isSettlement) &&
+        (!q || `${e.title} ${e.source || ''} ${e.category || ''} ${e.notes || ''}`.toLowerCase().includes(q))
+      );
+    }
+
     function renderExpensesList() {
-      const q = $('filter-search').value.trim().toLowerCase(), cat = $('filter-category').value, payer = $('filter-payer').value;
-      const list = state.expenses.filter(e => (cat === 'all' || e.category === cat) && (payer === 'all' || e.payer === payer) && (!q || `${e.title} ${e.source || ''} ${e.category || ''}`.toLowerCase().includes(q)));
+      const list = getFilteredExpenses();
+      const total = list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      $('filtered-total').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · ${fmt(total)}`;
       $('expenses-list').innerHTML = list.length ? list.map(rowHTML).join('') : `<div class="p-8 text-center text-sm text-slate-400">No matching expenses found.</div>`;
       bindRows($('expenses-list'));
     }
 
     function renderBills() {
       const bills = state.expenses.filter(e => e.recurring).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      const today = todayStr();
       $('bills-list').innerHTML = bills.length ? bills.map(b => `<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <div class="flex items-center gap-2"><h4 class="font-bold text-sm">${esc(b.title)}</h4>${b.date < today ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">Overdue</span>` : ''}</div>
+            <div class="flex items-center gap-2 flex-wrap"><h4 class="font-bold text-sm">${esc(b.title)}</h4>${billBadge(b.date)}</div>
             <p class="text-xs text-slate-500 mt-0.5">Due: <strong>${b.date}</strong> · ${b.frequency || 'monthly'}</p>
+            ${b.source ? `<p class="text-[11px] text-slate-400 mt-0.5">${esc(b.source)}</p>` : ''}
           </div>
           <p class="font-bold text-base">${fmt(b.amount)}</p>
         </div>
@@ -623,21 +794,66 @@
 
     function renderCharts() {
       const tc = document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#334155';
-      const byCat = {}, bySrc = {}, byMon = {};
+      const byCat = {}, bySrc = {}, byMonP1 = {}, byMonP2 = {};
+      const allMonths = new Set();
       for (const e of state.expenses) {
         if (e.isSettlement) continue;
         const a = Number(e.amount) || 0;
         byCat[e.category || 'Other'] = (byCat[e.category || 'Other'] || 0) + a;
         bySrc[e.source || 'Unspecified'] = (bySrc[e.source || 'Unspecified'] || 0) + a;
         const m = (e.date || '').slice(0, 7) || 'Unknown';
-        byMon[m] = (byMon[m] || 0) + a;
+        allMonths.add(m);
+        if (e.payer === 'p1') byMonP1[m] = (byMonP1[m] || 0) + a;
+        else byMonP2[m] = (byMonP2[m] || 0) + a;
       }
       const pal = ['#0f766e', '#14b8a6', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#ef4444', '#64748b'];
       ['cat', 'src', 'mon'].forEach(k => { if (state.charts[k]) state.charts[k].destroy(); });
       state.charts.cat = new Chart($('chart-category'), { type: 'doughnut', data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: pal, borderWidth: 0 }] }, options: { plugins: { legend: { position: 'bottom', labels: { color: tc, boxWidth: 12 } } } } });
       state.charts.src = new Chart($('chart-source'), { type: 'doughnut', data: { labels: Object.keys(bySrc), datasets: [{ data: Object.values(bySrc), backgroundColor: pal.slice().reverse(), borderWidth: 0 }] }, options: { plugins: { legend: { position: 'bottom', labels: { color: tc, boxWidth: 12 } } } } });
-      const ms = Object.keys(byMon).sort();
-      state.charts.mon = new Chart($('chart-monthly'), { type: 'bar', data: { labels: ms, datasets: [{ data: ms.map(m => byMon[m]), backgroundColor: '#0f766e', borderRadius: 8 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tc }, grid: { display: false } }, y: { ticks: { color: tc }, beginAtZero: true } } } });
+
+      const ms = [...allMonths].sort();
+      state.charts.mon = new Chart($('chart-monthly'), {
+        type: 'bar',
+        data: {
+          labels: ms,
+          datasets: [
+            { label: state.p1, data: ms.map(m => byMonP1[m] || 0), backgroundColor: '#0f766e', borderRadius: 6 },
+            { label: state.p2, data: ms.map(m => byMonP2[m] || 0), backgroundColor: '#3b82f6', borderRadius: 6 }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: tc, boxWidth: 12 } } },
+          scales: {
+            x: { stacked: true, ticks: { color: tc }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: tc }, beginAtZero: true }
+          }
+        }
+      });
+
+      // Render monthly budget progress bars
+      const cm = todayStr().slice(0, 7);
+      const monthByCat = {};
+      for (const e of state.expenses) {
+        if (e.isSettlement || !(e.date || '').startsWith(cm)) continue;
+        monthByCat[e.category || 'Other'] = (monthByCat[e.category || 'Other'] || 0) + (Number(e.amount) || 0);
+      }
+      const activeBudgets = CATEGORIES.filter(c => Number(state.budgets[c]) > 0);
+      $('budgets-progress').innerHTML = activeBudgets.length ? activeBudgets.map(c => {
+        const target = Number(state.budgets[c]);
+        const spent = monthByCat[c] || 0;
+        const pct = Math.min(100, Math.round((spent / target) * 100));
+        const over = spent > target;
+        return `<div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span>${c}</span>
+            <span class="${over ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'}">${fmt(spent)} / ${fmt(target)}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full rounded-full ${over ? 'bg-rose-500' : pct > 80 ? 'bg-amber-500' : 'bg-brand-600'}" style="width:${pct}%"></div>
+          </div>
+        </div>`;
+      }).join('') : `<p class="text-xs text-slate-400">No category budgets set yet. Click <strong>Edit Targets</strong> to add monthly limits.</p>`;
     }
 
     function setSplitMode(mode) {
@@ -696,27 +912,51 @@
     };
     $('btn-remove-receipt').onclick = () => { state.pendingReceipt = null; state.receiptRemoved = true; $('exp-receipt-input').value = ''; $('receipt-preview-wrap').classList.add('hidden'); };
 
-    function openModal(id = null) {
+    function openModal(id = null, duplicateFrom = null) {
       $('expense-form').reset(); state.pendingReceipt = null; state.receiptRemoved = false;
-      $('receipt-preview-wrap').classList.add('hidden'); $('btn-delete-exp').classList.add('hidden');
-      if (id) {
-        const e = state.expenses.find(x => x.id === id); if (!e) return;
-        $('modal-title').textContent = 'Edit Expense'; $('exp-id').value = e.id; $('exp-title').value = e.title; $('exp-amount').value = e.amount;
-        $('exp-category').value = e.category || 'Other'; $('exp-date').value = e.date; $('exp-payer').value = e.payer; $('exp-source').value = e.source || '';
-        $('exp-split-range').value = e.p1Percent ?? 50;
-        $('exp-p1-amt').value = e.p1Amount != null ? Number(e.p1Amount).toFixed(2) : '';
-        $('exp-p2-amt').value = e.p1Amount != null ? (Number(e.amount) - Number(e.p1Amount)).toFixed(2) : '';
-        $('exp-recurring').checked = !!e.recurring; $('exp-frequency').value = e.frequency || 'monthly';
-        $('exp-frequency').classList.toggle('hidden', !e.recurring);
-        setSplitMode(e.splitMode === 'amt' ? 'amt' : 'pct');
-        $('btn-delete-exp').classList.remove('hidden');
-        if (e.hasReceipt) getDoc(doc(db, 'receipts', e.id)).then(s => { if (s.exists() && s.data().dataUrl) { $('receipt-thumb').src = s.data().dataUrl; $('receipt-preview-wrap').classList.remove('hidden'); } });
+      $('receipt-preview-wrap').classList.add('hidden');
+      $('btn-delete-exp').classList.add('hidden');
+      $('btn-duplicate-exp').classList.add('hidden');
+
+      const src = duplicateFrom || (id ? state.expenses.find(x => x.id === id) : null);
+      if (src) {
+        $('modal-title').textContent = duplicateFrom ? 'Duplicate Expense' : 'Edit Expense';
+        $('exp-id').value = duplicateFrom ? '' : src.id;
+        $('exp-title').value = src.title;
+        $('exp-amount').value = src.amount;
+        $('exp-category').value = src.category || 'Other';
+        $('exp-date').value = duplicateFrom ? todayStr() : src.date;
+        $('exp-payer').value = src.payer;
+        $('exp-source').value = src.source || '';
+        $('exp-notes').value = src.notes || '';
+        $('exp-split-range').value = src.p1Percent ?? state.defaultSplit;
+        $('exp-p1-amt').value = src.p1Amount != null ? Number(src.p1Amount).toFixed(2) : '';
+        $('exp-p2-amt').value = src.p1Amount != null ? (Number(src.amount) - Number(src.p1Amount)).toFixed(2) : '';
+        $('exp-recurring').checked = duplicateFrom ? false : !!src.recurring;
+        $('exp-frequency').value = src.frequency || 'monthly';
+        $('exp-frequency').classList.toggle('hidden', !$('exp-recurring').checked);
+        setSplitMode(src.splitMode === 'amt' ? 'amt' : 'pct');
+        if (!duplicateFrom) {
+          $('btn-delete-exp').classList.remove('hidden');
+          $('btn-duplicate-exp').classList.remove('hidden');
+          if (src.hasReceipt) getDoc(doc(db, 'receipts', src.id)).then(s => { if (s.exists() && s.data().dataUrl) { $('receipt-thumb').src = s.data().dataUrl; $('receipt-preview-wrap').classList.remove('hidden'); } });
+        }
       } else {
-        $('modal-title').textContent = 'Add Expense'; $('exp-id').value = ''; $('exp-date').value = todayStr();
-        $('exp-split-range').value = 50; $('exp-frequency').classList.add('hidden'); setSplitMode('pct');
+        $('modal-title').textContent = 'Add Expense';
+        $('exp-id').value = '';
+        $('exp-date').value = todayStr();
+        $('exp-split-range').value = state.defaultSplit ?? 50;
+        $('exp-frequency').classList.add('hidden');
+        setSplitMode('pct');
       }
       $('expense-modal').classList.remove('hidden'); updateSplitPreviews();
     }
+
+    $('btn-duplicate-exp').onclick = () => {
+      const id = $('exp-id').value;
+      const src = state.expenses.find(x => x.id === id);
+      if (src) openModal(null, src);
+    };
 
     $('btn-close-modal').onclick = $('btn-cancel-modal').onclick = () => $('expense-modal').classList.add('hidden');
     $('btn-add-desktop').onclick = $('btn-add-mobile').onclick = () => openModal();
@@ -736,17 +976,52 @@
       if (state.pendingReceipt) { await setDoc(doc(db, 'receipts', id), { dataUrl: state.pendingReceipt, updatedAt: todayStr() }); hasReceipt = true; }
       else if (state.receiptRemoved && hasReceipt) { await deleteDoc(doc(db, 'receipts', id)); hasReceipt = false; }
       await setDoc(doc(db, 'expenses', id), {
-        title: $('exp-title').value.trim(), amount: total, category: $('exp-category').value, date: $('exp-date').value,
-        payer: $('exp-payer').value, source: $('exp-source').value.trim(), splitMode: state.splitMode,
-        p1Percent, p1Amount, recurring: $('exp-recurring').checked, frequency: $('exp-frequency').value, hasReceipt
+        title: $('exp-title').value.trim(),
+        amount: total,
+        category: $('exp-category').value,
+        date: $('exp-date').value,
+        payer: $('exp-payer').value,
+        source: $('exp-source').value.trim(),
+        notes: $('exp-notes').value.trim(),
+        splitMode: state.splitMode,
+        p1Percent,
+        p1Amount,
+        recurring: $('exp-recurring').checked,
+        frequency: $('exp-frequency').value,
+        hasReceipt
       });
       $('expense-modal').classList.add('hidden');
     };
 
+    // Soft-delete with 5-second Undo toast
     $('btn-delete-exp').onclick = async () => {
-      const id = $('exp-id').value; if (!id || !confirm('Delete this expense?')) return;
-      await deleteDoc(doc(db, 'expenses', id)); await deleteDoc(doc(db, 'receipts', id)).catch(() => {});
+      const id = $('exp-id').value;
+      const target = state.expenses.find(x => x.id === id);
+      if (!id || !target) return;
+      state.lastDeleted = { data: { ...target }, receiptData: null };
+      if (target.hasReceipt) {
+        const rs = await getDoc(doc(db, 'receipts', id));
+        if (rs.exists()) state.lastDeleted.receiptData = rs.data();
+      }
+      await deleteDoc(doc(db, 'expenses', id));
+      await deleteDoc(doc(db, 'receipts', id)).catch(() => {});
       $('expense-modal').classList.add('hidden');
+      $('undo-toast-text').textContent = `Deleted "${target.title}"`;
+      $('undo-toast').classList.remove('hidden');
+      clearTimeout(state.undoTimer);
+      state.undoTimer = setTimeout(() => { $('undo-toast').classList.add('hidden'); state.lastDeleted = null; }, 5000);
+    };
+
+    $('btn-undo-delete').onclick = async () => {
+      if (!state.lastDeleted) return;
+      clearTimeout(state.undoTimer);
+      const { data, receiptData } = state.lastDeleted;
+      const id = data.id;
+      const clean = { ...data }; delete clean.id;
+      await setDoc(doc(db, 'expenses', id), clean);
+      if (receiptData) await setDoc(doc(db, 'receipts', id), receiptData);
+      $('undo-toast').classList.add('hidden');
+      state.lastDeleted = null;
     };
 
     $('btn-settle-up').onclick = async () => {
@@ -772,36 +1047,95 @@
 
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
     document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => switchTab(b.dataset.goto));
-    $('filter-search').oninput = $('filter-category').onchange = $('filter-payer').onchange = renderExpensesList;
+    $('filter-search').oninput = $('filter-category').onchange = $('filter-payer').onchange = $('filter-month').onchange = $('filter-hide-settlements').onchange = renderExpensesList;
     $('btn-close-receipt').onclick = () => $('receipt-modal').classList.add('hidden');
     $('receipt-modal').onclick = e => { if (e.target.id === 'receipt-modal') $('receipt-modal').classList.add('hidden'); };
-    $('btn-settings').onclick = () => $('settings-modal').classList.remove('hidden');
+    $('btn-settings').onclick = $('btn-open-budgets').onclick = () => $('settings-modal').classList.remove('hidden');
     $('btn-close-settings').onclick = () => $('settings-modal').classList.add('hidden');
-    $('btn-save-names').onclick = async () => {
-      state.p1 = $('set-p1').value.trim() || 'Partner 1'; state.p2 = $('set-p2').value.trim() || 'Partner 2';
-      await setDoc(doc(db, 'meta', 'settings'), { p1: state.p1, p2: state.p2 });
-      syncPartnerSelects(); renderAll(); $('settings-modal').classList.add('hidden');
+
+    $('btn-save-settings').onclick = async () => {
+      state.p1 = $('set-p1').value.trim() || 'Partner 1';
+      state.p2 = $('set-p2').value.trim() || 'Partner 2';
+      state.defaultSplit = Math.max(0, Math.min(100, Number($('set-default-split').value) || 50));
+      const newBudgets = {};
+      document.querySelectorAll('[data-budget-cat]').forEach(inp => {
+        const v = Number(inp.value);
+        if (v > 0) newBudgets[inp.dataset.budgetCat] = v;
+      });
+      state.budgets = newBudgets;
+      await setDoc(doc(db, 'meta', 'settings'), { p1: state.p1, p2: state.p2, defaultSplit: state.defaultSplit, budgets: state.budgets });
+      syncPartnerSelects();
+      renderAll();
+      $('settings-modal').classList.add('hidden');
     };
+
     $('btn-install-help').onclick = () => $('install-modal').classList.remove('hidden');
     $('btn-close-install').onclick = () => $('install-modal').classList.add('hidden');
 
     $('btn-export-csv').onclick = () => {
-      const h = ['Date', 'Title', 'Amount (CAD)', 'Category', 'Paid By', 'Funding Source', 'Split Mode', `${state.p1} Share (CAD)`, 'Recurring'];
-      const r = state.expenses.map(e => [e.date, `"${(e.title || '').replace(/"/g, '""')}"`, e.amount, e.category, e.payer === 'p1' ? state.p1 : state.p2, `"${(e.source || '').replace(/"/g, '""')}"`, e.splitMode || 'pct', Number(e.p1Amount ?? (e.amount * (e.p1Percent ?? 50) / 100)).toFixed(2), e.recurring ? 'Yes' : 'No'].join(','));
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[h.join(','), ...r].join('\n')], { type: 'text/csv' })); a.download = 'splitmate-expenses.csv'; a.click();
+      const list = getFilteredExpenses();
+      const monLabel = $('filter-month').value;
+      const h = ['Date', 'Title', 'Amount (CAD)', 'Category', 'Paid By', 'Funding Source', 'Split Mode', `${state.p1} Share (CAD)`, 'Recurring', 'Notes'];
+      const r = list.map(e => [
+        e.date, `"${(e.title || '').replace(/"/g, '""')}"`, e.amount, e.category,
+        e.payer === 'p1' ? state.p1 : state.p2, `"${(e.source || '').replace(/"/g, '""')}"`,
+        e.splitMode || 'pct', Number(e.p1Amount ?? (e.amount * (e.p1Percent ?? 50) / 100)).toFixed(2),
+        e.recurring ? 'Yes' : 'No', `"${(e.notes || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([[h.join(','), ...r].join('\n')], { type: 'text/csv' }));
+      a.download = `splitmate-${monLabel}.csv`;
+      a.click();
     };
+
     $('btn-export-json').onclick = () => {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ p1: state.p1, p2: state.p2, expenses: state.expenses }, null, 2)], { type: 'application/json' })); a.download = 'splitmate-backup.json'; a.click();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ p1: state.p1, p2: state.p2, defaultSplit: state.defaultSplit, budgets: state.budgets, expenses: state.expenses }, null, 2)], { type: 'application/json' }));
+      a.download = 'splitmate-backup.json';
+      a.click();
     };
-   function esc(s) {
-  return String(s || '').replace(/[&<>"']/g, m => ({
-    '&': String.fromCharCode(38) + 'amp;',
-    '<': String.fromCharCode(38) + 'lt;',
-    '>': String.fromCharCode(38) + 'gt;',
-    '"': String.fromCharCode(38) + 'quot;',
-    "'": String.fromCharCode(38) + '#39;'
-  }[m]));
-}
+
+    $('input-restore-json').onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.expenses)) throw new Error('Invalid backup format.');
+          if (!confirm(`Restore ${parsed.expenses.length} expenses from this backup? Existing items with the same ID will be updated.`)) return;
+          if (parsed.p1 || parsed.p2) {
+            await setDoc(doc(db, 'meta', 'settings'), {
+              p1: parsed.p1 || state.p1,
+              p2: parsed.p2 || state.p2,
+              defaultSplit: parsed.defaultSplit ?? state.defaultSplit,
+              budgets: parsed.budgets || state.budgets
+            });
+          }
+          for (const item of parsed.expenses) {
+            const id = item.id || 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const clean = { ...item }; delete clean.id;
+            await setDoc(doc(db, 'expenses', id), clean);
+          }
+          alert('Backup restored successfully!');
+          $('settings-modal').classList.add('hidden');
+        } catch (err) {
+          alert('Could not restore backup: ' + err.message);
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(f);
+    };
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({
+        '&': String.fromCharCode(38) + 'amp;',
+        '<': String.fromCharCode(38) + 'lt;',
+        '>': String.fromCharCode(38) + 'gt;',
+        '"': String.fromCharCode(38) + 'quot;',
+        "'": String.fromCharCode(38) + '#39;'
+      }[m]));
+    }
+
     switchTab('dashboard');
     if (window.lucide) lucide.createIcons();
   </script>
